@@ -37,7 +37,7 @@ def animation_panel(run,active,t,view):
         stored=st.session_state.setdefault('_view_values',{})
         maximum=min(MAX_FRAMES,len(run.times))
         stored['animation_frames']=max(2,min(maximum,stored.get('animation_frames',min(31,maximum))))
-        with b:frames=view('number_input','Animation frames','animation_frames',min(31,maximum),min_value=2,max_value=maximum,step=1,help=t('help_animation_frames'))
+        with b:frames=view('number_input','Animation frames','animation_frames',min(31,maximum),min_value=2,max_value=maximum,step=1,help=t('help_animation_frames',maximum=MAX_FRAMES))
         with d:fps=view('slider','Playback speed (frames/s)','animation_fps',4,min_value=1,max_value=12,help=t('help_animation_fps'))
         a,b=st.columns(2)
         with a:

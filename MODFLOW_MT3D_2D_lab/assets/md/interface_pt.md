@@ -65,7 +65,7 @@ O arquivo contém entradas, registos, concentrações, cargas, balanços e part�
 Execute a experiência inicial de pulso para ver a pluma, perfis, curvas de chegada e comparação de métodos.
 
 <!-- key: footer -->
-MT3D 2D/3D · v{version} · Versão de trabalho para aulas ao vivo · Desenvolvido por Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 2D/3D · v{version} · Versão de trabalho para aulas ao vivo
 
 <!-- key: transient_hint -->
 O campo inicial equilibra-se; a carga direita muda em t = 0.
@@ -1031,7 +1031,7 @@ Partículas em toda a fonte por libertação
 {count} partículas em {cells} células fonte × {groups} libertações = {total} partículas.
 
 <!-- key: expert_transport_hint -->
-São apresentados todos os controlos do transporte. NPL / NPH e NPMIN / NPMAX controlam as partículas MOC / HMOC; MXPART limita o total. As ajudas indicam os métodos aplicáveis. MODPATH usa partículas independentes.
+Parâmetros usados por {method} e pelo solver GCG comum. As definições ocultas são conservadas. O MODPATH utiliza partículas e controlos separados.
 
 <!-- key: Plume animation -->
 Animação da pluma
@@ -1370,7 +1370,7 @@ Células fonte nesta direção. Verifique a extensão; mudar geometria inicia no
 2D anima planta e secções. 3D mostra concentrações nos centros com vista fixa; requer várias camadas.
 
 <!-- key: help_animation_frames -->
-Até 80 estados guardados, incluindo primeiro e último. Sem interpolação temporal da concentração.
+Até {maximum} estados guardados, incluindo primeiro e último. Sem interpolação temporal da concentração.
 
 <!-- key: help_animation_fps -->
 Fotogramas por segundo real. Cada imagem indica o tempo simulado; não muda o modelo.
@@ -1475,4 +1475,111 @@ Gerando animação… {percent} %
 Configurações do MODPATH
 
 <!-- key: expert_transport_location_hint -->
-Os parâmetros avançados do MT3D estão no painel expansível separado **Opções avançadas do solucionador de transporte**, logo abaixo. As configurações do MODPATH aparecem em seguida.
+As definições avançadas específicas do método estão no painel seguinte, imediatamente acima do seletor MODPATH.
+
+<!-- key: footer_credit -->
+Desenvolvido por Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+Predefinições sugeridas para análise de cenários
+
+
+<!-- key: Reset all settings -->
+Repor todas as definições
+
+
+<!-- key: scenario_none -->
+**Predefinição ativa: nenhuma.**
+
+
+<!-- key: scenario_active -->
+**Predefinição ativa: {name}.**
+
+
+<!-- key: scenario_active_modified -->
+**Predefinição ativa: {name} — dados alterados.**
+
+
+<!-- key: scenario_intro -->
+Escolha uma experiência idealizada. Todos os casos representam transporte conservativo num aquífero confinado homogéneo. Os casos inspirados na aula ilustram escalas espaciais, temporais e sinais de entrada; não reproduzem os locais, reações, recarga ou bombeamento.
+
+
+<!-- key: scenario_reset_help -->
+Restaurar os dados iniciais, desativar as predefinições e iniciar uma nova série. O idioma e a largura da página são mantidos.
+
+
+<!-- key: scenario_button_help -->
+Ativar esta configuração completa ou desativá-la para recuperar os dados anteriores à primeira predefinição. Cada alteração inicia uma nova série; exporte os resultados a conservar.
+
+
+<!-- key: Activate preset -->
+Ativar predefinição
+
+
+<!-- key: Deactivate preset -->
+Desativar predefinição
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} dias · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+Compare forma da pluma, curva de chegada, concentração mínima, balanço de massa e tempo de cálculo. Um bom balanço não comprova a exatidão. Desativar restaura os dados anteriores; Repor recupera os valores iniciais. Ambos iniciam uma nova série.
+
+
+<!-- key: scenario_sharp_title -->
+Frente abrupta / libertação instantânea
+
+
+<!-- key: scenario_sharp_body -->
+Libertar instantaneamente 5 000 g; αL = 0,5 m. Comparar TVD, MOC e FD. Para HMOC, comparar DCHMOC = 0,001, 0,005 e 0,01; avaliar forma e erros de massa.
+
+
+<!-- key: scenario_diffuse_title -->
+Fonte extensa / pulso finito
+
+
+<!-- key: scenario_diffuse_body -->
+Introduzir 25 g/dia durante 200 dias sobre 50 × 50 m; αL = 20 m. Comparar FD central, FD a montante e TVD após terminar o aporte.
+
+
+<!-- key: scenario_smooth_title -->
+Pluma suave / dispersão forte
+
+
+<!-- key: scenario_smooth_body -->
+Libertar instantaneamente 5 000 g; αL = 200 m. Comparar MMOC, FD central e TVD aos 50–100 dias. A dispersividade intencionalmente elevada ilustra um limite de frente suave.
+
+
+<!-- key: scenario_large_step_title -->
+Passos grandes / FD implícitas
+
+
+<!-- key: scenario_large_step_body -->
+Libertar 5 000 g; αL = 20 m. Começar com DT0 = 50 dias; comparar 1, 10, 50 e 100 dias. Manter 11 saídas e TTSMULT = 1. TVD exige PERCEL ≤ 1.
+
+
+<!-- key: scenario_tracer_title -->
+Ensaio curto com traçador
+
+
+<!-- key: scenario_tracer_body -->
+Um pulso de um dia a 500 g/dia, αL = 0,5 m e observação a 20 m dão chegada perto do dia 20. Comparar TVD, MOC e FD. Inspirado no exemplo de Zeitz.
+
+
+<!-- key: scenario_regional_title -->
+Aporte regional contínuo
+
+
+<!-- key: scenario_regional_body -->
+Uma fonte de 1 050 × 1 050 m fornece 100 g/dia durante 20 anos; αL = 100 m. Comparar FD e TVD para alterações lentas e extensas. Inspirado em Mannheim-Rheinau; o aporte conservativo substitui a lixiviação.
+
+
+<!-- key: scenario_persistent_title -->
+Pluma persistente / fim da fonte
+
+
+<!-- key: scenario_persistent_body -->
+Uma fonte de 60 × 60 m fornece 100 g/dia durante cinco anos, seguidos de 15 anos sem aporte; αL = 10 m. Comparar TVD, MOC/HMOC e FD. Inspirado em Long Island; sem degradação.
+

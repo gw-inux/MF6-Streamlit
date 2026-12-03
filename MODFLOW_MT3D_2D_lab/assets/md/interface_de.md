@@ -65,7 +65,7 @@ Das Laufarchiv enthält Modelleingaben, Protokolle, Konzentrations-/Potentialhö
 Starten Sie das voreingestellte Pulsexperiment, um Stofffahne, Profile, Beobachtungskurven und Methodenvergleich anzuzeigen.
 
 <!-- key: footer -->
-MT3D 2D/3D-Transportlabor · v{version} · Arbeitsversion für die begleitete Lehre · Entwickelt von Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 2D/3D-Transportlabor · v{version} · Arbeitsversion für die begleitete Lehre
 
 <!-- key: transient_hint -->
 Das ursprüngliche Strömungsfeld wird zuerst stationär berechnet; die rechte Potentialhöhe ändert sich bei t = 0.
@@ -1031,7 +1031,7 @@ Partikel in der gesamten Quelle je Freisetzung
 {count} Partikel in {cells} Quellzellen × {groups} Freisetzungen = {total} Partikel.
 
 <!-- key: expert_transport_hint -->
-Alle Transportlöser-Einstellungen sind sichtbar. NPL / NPH und NPMIN / NPMAX steuern MOC-/HMOC-Partikel; MXPART begrenzt ihre Gesamtzahl. Hinweise erläutern den Methodenbezug. MODPATH nutzt separate Partikel.
+Für {method} und den gemeinsamen GCG-Löser verwendete Parameter. Ausgeblendete Verfahrenseinstellungen bleiben erhalten. MODPATH verwendet eigene Partikel und Einstellungen.
 
 <!-- key: Plume animation -->
 Schadstofffahne animieren
@@ -1370,7 +1370,7 @@ Quellzellenzahl in dieser Richtung. Tatsächliche Ausdehnung in Vorschau prüfen
 2D animiert Draufsicht und Profile/Schnitte. 3D zeigt berechnete Zellmitten-Konzentrationen aus fester Perspektive und benötigt mehrere Schichten.
 
 <!-- key: help_animation_frames -->
-Bis zu 80 gespeicherte Zustände einschließlich Anfang und Ende wählen. Keine zeitliche Konzentrationsinterpolation.
+Bis zu {maximum} gespeicherte Zustände einschließlich Anfang und Ende wählen. Keine zeitliche Konzentrationsinterpolation.
 
 <!-- key: help_animation_fps -->
 Bilder je realer Sekunde. Jedes Bild zeigt die tatsächliche Modellzeit; Wiedergabe verändert das Modell nicht.
@@ -1475,4 +1475,111 @@ Animation wird erstellt… {percent} %
 MODPATH-Einstellungen
 
 <!-- key: expert_transport_location_hint -->
-Die MT3D-Expertenparameter befinden sich im separaten Aufklappbereich **Experteneinstellungen des Transportlösers** direkt darunter. Die MODPATH-Einstellungen folgen anschließend.
+Die verfahrensspezifischen Experteneinstellungen stehen im nächsten Expander direkt oberhalb des MODPATH-Schalters.
+
+<!-- key: footer_credit -->
+Entwickelt von Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+Empfohlene Voreinstellungen für die Szenarioanalyse
+
+
+<!-- key: Reset all settings -->
+Alle Einstellungen zurücksetzen
+
+
+<!-- key: scenario_none -->
+**Aktive Voreinstellung: keine.**
+
+
+<!-- key: scenario_active -->
+**Aktive Voreinstellung: {name}.**
+
+
+<!-- key: scenario_active_modified -->
+**Aktive Voreinstellung: {name} — Eingaben geändert.**
+
+
+<!-- key: scenario_intro -->
+Wählen Sie ein idealisiertes Experiment. Alle Fälle beschreiben homogenen, gespannten und konservativen Transport. Die an die Vorlesung angelehnten Fälle bilden typische Längen- und Zeitskalen sowie Eintragssignale ab; sie reproduzieren weder die Standorte noch Reaktionen, Neubildung oder Förderung.
+
+
+<!-- key: scenario_reset_help -->
+Ursprüngliche Modelleingaben wiederherstellen, Voreinstellungen deaktivieren und eine neue Vergleichsreihe beginnen. Sprache und Seitenbreite bleiben erhalten.
+
+
+<!-- key: scenario_button_help -->
+Diese vollständige Konfiguration aktivieren oder durch Deaktivieren die Eingaben vor der ersten Voreinstellung wiederherstellen. Wechsel und Zurücksetzen beginnen eine neue Vergleichsreihe; gewünschte Ergebnisse vorher exportieren.
+
+
+<!-- key: Activate preset -->
+Voreinstellung aktivieren
+
+
+<!-- key: Deactivate preset -->
+Voreinstellung deaktivieren
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} Tage · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+Advektionsverfahren wechseln und Fahnenform, Durchbruch, minimale Konzentration, Massenbilanz und Laufzeit vergleichen. Eine gute Massenbilanz allein beweist keine Genauigkeit. Deaktivieren stellt vorherige Eingaben wieder her; Zurücksetzen die Startwerte. Beides beginnt eine neue Vergleichsreihe.
+
+
+<!-- key: scenario_sharp_title -->
+Scharfe Front / momentaner Eintrag
+
+
+<!-- key: scenario_sharp_body -->
+5.000 g momentan freisetzen; αL = 0,5 m. TVD, MOC und FD vergleichen. Für HMOC DCHMOC = 0,001, 0,005 und 0,01 vergleichen; Form- und Massenfehler erfassen.
+
+
+<!-- key: scenario_diffuse_title -->
+Flächige Quelle / endlicher Puls
+
+
+<!-- key: scenario_diffuse_body -->
+25 g/Tag über 200 Tage auf 50 × 50 m eintragen; αL = 20 m. Nach Ende des Eintrags FD zentral, FD stromaufwärts und TVD vergleichen.
+
+
+<!-- key: scenario_smooth_title -->
+Glatte Fahne / starke Dispersion
+
+
+<!-- key: scenario_smooth_body -->
+5.000 g momentan freisetzen; αL = 200 m. MMOC, FD zentral und TVD bei 50–100 Tagen vergleichen. Die bewusst große Dispersivität veranschaulicht einen Grenzfall mit glatter Front.
+
+
+<!-- key: scenario_large_step_title -->
+Große Zeitschritte / implizite FD
+
+
+<!-- key: scenario_large_step_body -->
+5.000 g freisetzen; αL = 20 m. Mit DT0 = 50 Tagen starten; 1, 10, 50 und 100 Tage vergleichen. 11 Ausgabezeitpunkte und TTSMULT = 1 beibehalten. TVD erfordert PERCEL ≤ 1.
+
+
+<!-- key: scenario_tracer_title -->
+Kurzer Tracerversuch
+
+
+<!-- key: scenario_tracer_body -->
+Ein eintägiger Puls mit 500 g/Tag, αL = 0,5 m und 20 m Beobachtungsabstand ergibt eine Ankunft um Tag 20. TVD, MOC und FD vergleichen. Angelehnt an das Vorlesungsbeispiel Zeitz.
+
+
+<!-- key: scenario_regional_title -->
+Regionaler kontinuierlicher Eintrag
+
+
+<!-- key: scenario_regional_body -->
+Eine Quelle von 1.050 × 1.050 m liefert 20 Jahre lang 100 g/Tag; αL = 100 m. FD und TVD für breite, langsame Konzentrationsänderungen vergleichen. Angelehnt an Mannheim-Rheinau; konservativer Masseneintrag ersetzt die Auswaschung.
+
+
+<!-- key: scenario_persistent_title -->
+Langlebige Fahne / Eintragsende
+
+
+<!-- key: scenario_persistent_body -->
+Eine Quelle von 60 × 60 m liefert fünf Jahre lang 100 g/Tag, danach folgen 15 Jahre ohne Eintrag; αL = 10 m. TVD, MOC/HMOC und FD vergleichen. Angelehnt an Long Island; ohne Abbau.
+

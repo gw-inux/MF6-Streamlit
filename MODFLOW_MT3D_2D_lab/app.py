@@ -1,4 +1,4 @@
-"""MT3D 2D/3D lab v0.6.3.
+"""MT3D 2D/3D lab v0.6.5.
 
 Contents: language/introduction; model inputs; preview/run; comparison results.
 Native solvers are retained; random material arrays use the existing package inputs.
@@ -18,6 +18,7 @@ from .transport_lab.history import add_run,retain_runs,sync_series,SHORT_METHOD,
 from .transport_lab import plots, __version__
 from .transport_lab.animation_controls import animation_panel
 from .transport_lab.figure_io import show_figure, svg_figure, SCRIPT_FONTS
+from .transport_lab.scenario_controls import scenario_panel
 
 ROOT=Path(__file__).resolve().parent
 cached_reference_curves=st.cache_data(max_entries=12,show_spinner=False)(reference_curve_table)
@@ -108,6 +109,7 @@ if intro.exists():
         st.image(str(intro),caption=t('intro_caption'),width='stretch')
 with st.expander('**'+t('Concept, assumptions and equations')+'**'):st.markdown(t.document('theory'))
 with st.expander('**'+t('Guided experiments')+'**'):st.markdown(t.document('experiments'))
+scenario_panel(t)
 st.subheader(t('Model & run'),divider='orange')
 try:c=model_inputs(t)
 except (ValueError,TypeError,KeyError,OverflowError) as exc:
@@ -262,4 +264,7 @@ if entries:
         if cached and cached[0]==active:st.download_button(t('Download run archive (ZIP)'),cached[1],'transport_run.zip','application/zip')
     animation_panel(run,active,t,view)
 else:st.info(t('no_runs'))
-st.caption(t('footer',version=__version__))
+st.divider()
+with st.container(key='lab_footer'):
+    st.markdown('**'+t('footer_credit')+'**')
+    st.caption(t('footer',version=__version__))

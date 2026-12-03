@@ -65,7 +65,7 @@ The run archive includes model inputs, logs, concentration/head arrays, mass dia
 Run the baseline pulse experiment to view the plume, profiles, observation curves and method comparison.
 
 <!-- key: footer -->
-MT3D 2D/3D Transport Lab · v{version} · Working version for live teaching · Developed by Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 2D/3D Transport Lab · v{version} · Working version for live teaching
 
 <!-- key: transient_hint -->
 The original flow field first equilibrates; the right head changes at t = 0.
@@ -1031,7 +1031,7 @@ Particles in the whole source per release
 {count} particles across {cells} source cells × {groups} releases = {total} particles.
 
 <!-- key: expert_transport_hint -->
-All transport solver controls are shown. NPL / NPH and NPMIN / NPMAX control MOC / HMOC particles; MXPART limits their total. Help icons explain method applicability. MODPATH uses separate particles.
+Controls used by {method} and the shared GCG solver. Hidden method settings are retained. MODPATH has separate particles and controls.
 
 <!-- key: Plume animation -->
 Plume animation
@@ -1370,7 +1370,7 @@ Number of source cells in this direction. Preview the actual footprint; changing
 2D repeats the plan and profiles/sections. 3D shows computed cell-centre concentrations with a fixed viewpoint; it requires multiple layers.
 
 <!-- key: help_animation_frames -->
-Select up to 80 saved snapshots, including first and last. No concentration interpolation between times.
+Select up to {maximum} saved snapshots, including first and last. No concentration interpolation between times.
 
 <!-- key: help_animation_fps -->
 Frames shown per real second. Each frame reports its actual simulated time; playback does not change the model.
@@ -1475,4 +1475,111 @@ Generating animation… {percent}%
 MODPATH settings
 
 <!-- key: expert_transport_location_hint -->
-The MT3D expert parameters are in the separate **Expert transport solver settings** expander directly below. MODPATH settings follow afterwards.
+The method-specific expert settings are in the next expander, immediately above the MODPATH toggle.
+
+<!-- key: footer_credit -->
+Developed by Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+Suggested pre-settings for scenario analysis
+
+
+<!-- key: Reset all settings -->
+Reset all settings
+
+
+<!-- key: scenario_none -->
+**Active preset: none.**
+
+
+<!-- key: scenario_active -->
+**Active preset: {name}.**
+
+
+<!-- key: scenario_active_modified -->
+**Active preset: {name} — modified inputs.**
+
+
+<!-- key: scenario_intro -->
+Choose one idealized experiment. All cases use homogeneous, confined, conservative transport. The lecture-inspired cases represent characteristic length scales, time scales and input signals; they do not reproduce the field sites, reactions, recharge or pumping.
+
+
+<!-- key: scenario_reset_help -->
+Restore the original model-input defaults, deactivate presets and start a new comparison series. Language and page width stay as selected.
+
+
+<!-- key: scenario_button_help -->
+Activate this complete setup, or deactivate it to restore the inputs from before the first preset. Switching or resetting presets starts a new comparison series; export results you want to keep.
+
+
+<!-- key: Activate preset -->
+Activate preset
+
+
+<!-- key: Deactivate preset -->
+Deactivate preset
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} days · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+Change the advection method and compare plume shape, breakthrough, minimum concentration, mass balance and runtime. A good mass balance alone does not prove accuracy. Deactivation restores previous inputs; Reset restores startup defaults. Both start a new comparison series.
+
+
+<!-- key: scenario_sharp_title -->
+Sharp front / instantaneous release
+
+
+<!-- key: scenario_sharp_body -->
+Release 5,000 g instantaneously; use αL = 0.5 m. Compare TVD, MOC and FD. For HMOC, compare DCHMOC = 0.001, 0.005 and 0.01; record shape and mass errors.
+
+
+<!-- key: scenario_diffuse_title -->
+Broad source / finite pulse
+
+
+<!-- key: scenario_diffuse_body -->
+Load 25 g/day for 200 days over 50 × 50 m; αL = 20 m. Compare FD central, FD upstream and TVD after the input ends.
+
+
+<!-- key: scenario_smooth_title -->
+Smooth plume / strong dispersion
+
+
+<!-- key: scenario_smooth_body -->
+Release 5,000 g instantaneously; αL = 200 m. Compare MMOC, FD central and TVD at 50–100 days. This deliberately large dispersivity illustrates a smooth-front limit.
+
+
+<!-- key: scenario_large_step_title -->
+Large time steps / implicit FD
+
+
+<!-- key: scenario_large_step_body -->
+Release 5,000 g; αL = 20 m. Start with DT0 = 50 days; compare 1, 10, 50 and 100 days. Keep 11 saved times and TTSMULT = 1. TVD requires PERCEL ≤ 1.
+
+
+<!-- key: scenario_tracer_title -->
+Short tracer experiment
+
+
+<!-- key: scenario_tracer_body -->
+A one-day pulse of 500 g/day, αL = 0.5 m and a 20 m observation distance give arrival near day 20. Compare TVD, MOC and FD. Inspired by the Zeitz lecture example.
+
+
+<!-- key: scenario_regional_title -->
+Regional continuous loading
+
+
+<!-- key: scenario_regional_body -->
+A 1,050 × 1,050 m source supplies 100 g/day for 20 years; αL = 100 m. Compare FD and TVD for broad, slow concentration changes. Inspired by Mannheim-Rheinau; conservative mass loading substitutes for leaching.
+
+
+<!-- key: scenario_persistent_title -->
+Persistent plume / source shutoff
+
+
+<!-- key: scenario_persistent_body -->
+A 60 × 60 m source supplies 100 g/day for five years, followed by 15 years without input; αL = 10 m. Compare TVD, MOC/HMOC and FD. Inspired by the Long Island lecture example; no degradation is modelled.
+

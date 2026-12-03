@@ -65,7 +65,7 @@ L'archive contient entrées, journaux, concentrations, charges, bilans et partic
 Lancez l'expérience de base avec un créneau pour voir panache, profils, courbes et comparaison des méthodes.
 
 <!-- key: footer -->
-MT3D 2D/3D · v{version} · Version de travail pour l'enseignement en direct · Développé par Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 2D/3D · v{version} · Version de travail pour l'enseignement en direct
 
 <!-- key: transient_hint -->
 Le champ initial s'équilibre ; la charge à droite change à t = 0.
@@ -1031,7 +1031,7 @@ Particules dans toute la source par lâcher
 {count} particules dans {cells} cellules sources × {groups} lâchers = {total} particules.
 
 <!-- key: expert_transport_hint -->
-Tous les réglages du solveur de transport sont visibles. NPL / NPH et NPMIN / NPMAX contrôlent les particules MOC / HMOC ; MXPART limite leur total. Les aides précisent les méthodes concernées. MODPATH utilise des particules distinctes.
+Paramètres utilisés par {method} et le solveur GCG commun. Les paramètres masqués sont conservés. MODPATH dispose de particules et de réglages distincts.
 
 <!-- key: Plume animation -->
 Animation du panache
@@ -1370,7 +1370,7 @@ Nombre de cellules sources dans cette direction. Vérifier l’emprise ; changer
 2D anime plan et coupes. 3D montre les concentrations calculées aux centres, avec vue fixe ; plusieurs couches nécessaires.
 
 <!-- key: help_animation_frames -->
-Jusqu’à 80 états sauvegardés, premier et dernier compris. Pas d’interpolation temporelle des concentrations.
+Jusqu’à {maximum} états sauvegardés, premier et dernier compris. Pas d’interpolation temporelle des concentrations.
 
 <!-- key: help_animation_fps -->
 Images par seconde réelle. Chaque image indique le temps simulé ; la lecture ne change pas le modèle.
@@ -1475,4 +1475,111 @@ Création de l’animation… {percent} %
 Paramètres MODPATH
 
 <!-- key: expert_transport_location_hint -->
-Les paramètres experts MT3D se trouvent dans le volet dépliable séparé **Paramètres experts du solveur de transport**, juste en dessous. Les paramètres MODPATH viennent ensuite.
+Les paramètres experts propres à la méthode figurent dans le panneau suivant, juste au-dessus du commutateur MODPATH.
+
+<!-- key: footer_credit -->
+Développé par Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+Préréglages suggérés pour l’analyse de scénarios
+
+
+<!-- key: Reset all settings -->
+Réinitialiser les paramètres
+
+
+<!-- key: scenario_none -->
+**Préréglage actif : aucun.**
+
+
+<!-- key: scenario_active -->
+**Préréglage actif : {name}.**
+
+
+<!-- key: scenario_active_modified -->
+**Préréglage actif : {name} — paramètres modifiés.**
+
+
+<!-- key: scenario_intro -->
+Choisissez une expérience idéalisée. Tous les cas représentent un transport conservatif en aquifère captif homogène. Les cas inspirés du cours illustrent des échelles spatiales, temporelles et des signaux d’entrée ; ils ne reproduisent pas les sites, les réactions, la recharge ou le pompage.
+
+
+<!-- key: scenario_reset_help -->
+Rétablir les paramètres initiaux, désactiver les préréglages et commencer une nouvelle série. La langue et la largeur de page sont conservées.
+
+
+<!-- key: scenario_button_help -->
+Activer cette configuration ou la désactiver pour restaurer les paramètres antérieurs au premier préréglage. Tout changement commence une nouvelle série ; exportez les résultats à conserver.
+
+
+<!-- key: Activate preset -->
+Activer le préréglage
+
+
+<!-- key: Deactivate preset -->
+Désactiver le préréglage
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} jours · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+Comparez les méthodes : forme du panache, percée, concentration minimale, bilan de masse et durée de calcul. Un bon bilan ne prouve pas l’exactitude. Désactiver restaure les paramètres précédents ; Réinitialiser rétablit les valeurs initiales. Une nouvelle série commence.
+
+
+<!-- key: scenario_sharp_title -->
+Front abrupt / rejet instantané
+
+
+<!-- key: scenario_sharp_body -->
+Libérer instantanément 5 000 g ; αL = 0,5 m. Comparer TVD, MOC et FD. Pour HMOC, comparer DCHMOC = 0,001, 0,005 et 0,01 ; examiner la forme et le bilan de masse.
+
+
+<!-- key: scenario_diffuse_title -->
+Source étendue / impulsion finie
+
+
+<!-- key: scenario_diffuse_body -->
+Injecter 25 g/jour pendant 200 jours sur 50 × 50 m ; αL = 20 m. Comparer FD centré, FD amont et TVD après l’arrêt du rejet.
+
+
+<!-- key: scenario_smooth_title -->
+Panache lisse / forte dispersion
+
+
+<!-- key: scenario_smooth_body -->
+Libérer instantanément 5 000 g ; αL = 200 m. Comparer MMOC, FD centré et TVD à 50–100 jours. Cette dispersivité volontairement élevée illustre une limite à front lisse.
+
+
+<!-- key: scenario_large_step_title -->
+Grands pas de temps / FD implicite
+
+
+<!-- key: scenario_large_step_body -->
+Libérer 5 000 g ; αL = 20 m. Partir de DT0 = 50 jours ; comparer 1, 10, 50 et 100 jours. Garder 11 sorties et TTSMULT = 1. TVD exige PERCEL ≤ 1.
+
+
+<!-- key: scenario_tracer_title -->
+Essai de traçage court
+
+
+<!-- key: scenario_tracer_body -->
+Une impulsion d’un jour à 500 g/jour, αL = 0,5 m et une observation à 20 m donnent une arrivée vers le jour 20. Comparer TVD, MOC et FD. Inspiré de l’exemple de Zeitz.
+
+
+<!-- key: scenario_regional_title -->
+Apport régional continu
+
+
+<!-- key: scenario_regional_body -->
+Une source de 1 050 × 1 050 m apporte 100 g/jour pendant 20 ans ; αL = 100 m. Comparer FD et TVD pour des variations lentes et étendues. Inspiré de Mannheim-Rheinau ; un apport conservatif remplace le lessivage.
+
+
+<!-- key: scenario_persistent_title -->
+Panache persistant / arrêt de source
+
+
+<!-- key: scenario_persistent_body -->
+Une source de 60 × 60 m apporte 100 g/jour pendant cinq ans, puis aucun apport pendant 15 ans ; αL = 10 m. Comparer TVD, MOC/HMOC et FD. Inspiré de Long Island ; sans dégradation.
+

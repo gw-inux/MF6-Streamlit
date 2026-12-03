@@ -65,7 +65,7 @@ x = {x0:.2f}–{x1:.2f} m; y = {y0:.2f}–{y1:.2f} m; z = {z0:.2f}–{z1:.2f} m.
 运行默认脉冲实验，以查看羽流、剖面、突破曲线及方法比较。
 
 <!-- key: footer -->
-MT3D 二维/三维 · v{version} · 课堂教学工作版本 · 开发者： Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 二维/三维 · v{version} · 课堂教学工作版本
 
 <!-- key: transient_hint -->
 初始流场先达到平衡，右侧水头在 t = 0 时改变。
@@ -1031,7 +1031,7 @@ MODPATH 粒子数量
 {cells} 个源单元中共 {count} 个粒子 × {groups} 次释放 = {total} 个粒子。
 
 <!-- key: expert_transport_hint -->
-显示全部运移求解器设置。NPL / NPH 和 NPMIN / NPMAX 控制 MOC / HMOC 粒子；MXPART 限制其总数。帮助说明适用方法。MODPATH 使用独立粒子。
+显示 {method} 和共用 GCG 求解器使用的参数。隐藏的方法参数仍会保留。MODPATH 使用独立粒子和设置。
 
 <!-- key: Plume animation -->
 羽流动画
@@ -1370,7 +1370,7 @@ Dirac：t = 0 时的初始溶解质量。脉冲：至脉冲结束前恒定输入
 二维播放平面及剖面。三维以固定视角显示计算的单元中心浓度，需要多个层。
 
 <!-- key: help_animation_frames -->
-最多选择 80 个已保存快照，包含首末时刻。不在时刻间插值浓度。
+最多选择 {maximum} 个已保存快照，包含首末时刻。不在时刻间插值浓度。
 
 <!-- key: help_animation_fps -->
 每实际秒显示的帧数。每帧标注真实模拟时刻；播放不改变模型。
@@ -1475,4 +1475,111 @@ Dirac：t = 0 时的初始溶解质量。脉冲：至脉冲结束前恒定输入
 MODPATH 设置
 
 <!-- key: expert_transport_location_hint -->
-MT3D 专家参数位于紧接下方的独立折叠面板 **运移求解器专家设置** 中。MODPATH 设置位于其后。
+所选方法的专家设置位于下一折叠面板中，紧接在 MODPATH 开关上方。
+
+<!-- key: footer_credit -->
+开发者： Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+情景分析建议预设
+
+
+<!-- key: Reset all settings -->
+重置所有设置
+
+
+<!-- key: scenario_none -->
+**当前预设：无。**
+
+
+<!-- key: scenario_active -->
+**当前预设：{name}。**
+
+
+<!-- key: scenario_active_modified -->
+**当前预设：{name} — 输入已修改。**
+
+
+<!-- key: scenario_intro -->
+选择一个理想化实验。所有情景均为均质承压含水层中的保守运移。受课堂案例启发的情景仅体现典型空间尺度、时间尺度和输入信号，并不复现实际场地、反应、补给或抽水过程。
+
+
+<!-- key: scenario_reset_help -->
+恢复初始模型输入、停用预设并开始新的比较序列。保留语言和页面宽度。
+
+
+<!-- key: scenario_button_help -->
+启用完整配置，或停用以恢复首次启用预设前的输入。切换或重置将开始新的比较序列；请先导出需要保留的结果。
+
+
+<!-- key: Activate preset -->
+启用预设
+
+
+<!-- key: Deactivate preset -->
+停用预设
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} 天 · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+切换平流方法，比较羽流形状、穿透曲线、最低浓度、质量平衡和运行时间。质量平衡良好并不能单独证明精度。停用恢复先前输入，重置恢复初始值；两者均开始新的比较序列。
+
+
+<!-- key: scenario_sharp_title -->
+陡峭前沿／瞬时释放
+
+
+<!-- key: scenario_sharp_body -->
+瞬时释放 5,000 g；αL = 0.5 m。比较 TVD、MOC 和 FD。对 HMOC 比较 DCHMOC = 0.001、0.005 和 0.01，记录形状和质量误差。
+
+
+<!-- key: scenario_diffuse_title -->
+宽源区／有限脉冲
+
+
+<!-- key: scenario_diffuse_body -->
+在 50 × 50 m 范围以 25 g/天输入 200 天；αL = 20 m。输入结束后比较中心 FD、迎风 FD 和 TVD。
+
+
+<!-- key: scenario_smooth_title -->
+平滑羽流／强弥散
+
+
+<!-- key: scenario_smooth_body -->
+瞬时释放 5,000 g；αL = 200 m。在第 50–100 天比较 MMOC、中心 FD 和 TVD。特意较大的弥散度用于展示平滑前沿的极限情景。
+
+
+<!-- key: scenario_large_step_title -->
+大时间步／隐式 FD
+
+
+<!-- key: scenario_large_step_body -->
+释放 5,000 g；αL = 20 m。从 DT0 = 50 天开始，比较 1、10、50 和 100 天。保持 11 个输出时刻及 TTSMULT = 1。TVD 要求 PERCEL ≤ 1。
+
+
+<!-- key: scenario_tracer_title -->
+短期示踪试验
+
+
+<!-- key: scenario_tracer_body -->
+以 500 g/天输入一天，αL = 0.5 m，观测距离 20 m，约在第 20 天到达。比较 TVD、MOC 和 FD。灵感来自 Zeitz 课堂案例。
+
+
+<!-- key: scenario_regional_title -->
+区域连续输入
+
+
+<!-- key: scenario_regional_body -->
+1,050 × 1,050 m 源区以 100 g/天持续输入 20 年；αL = 100 m。比较 FD 和 TVD 对广域缓慢浓度变化的模拟。灵感来自 Mannheim-Rheinau；用保守质量输入代替淋滤。
+
+
+<!-- key: scenario_persistent_title -->
+持久羽流／源区停止输入
+
+
+<!-- key: scenario_persistent_body -->
+60 × 60 m 源区以 100 g/天输入五年，随后 15 年无输入；αL = 10 m。比较 TVD、MOC/HMOC 和 FD。灵感来自 Long Island 案例；不模拟降解。
+

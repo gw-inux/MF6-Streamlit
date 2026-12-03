@@ -75,16 +75,22 @@ def _remember(key):
     v[key]=new
 
 
+def default_values():
+    """Fresh startup settings, shared by first render and explicit reset."""
+    c=Config();v=asdict(c);v.pop('zones');v.pop('solver');v.pop('observations')
+    v.update(expert=False,sliders=False,k=c.k/86400,src_layer=1,grid_mode='count',cell_x=c.dx,cell_y=c.dy,
+             zones_preset='homogeneous',zone_seed=42,random_unit_x=c.dx,random_unit_y=c.dy,
+             zone_k_min=1e-5,zone_k_max=1e-3,zone_ss_min=1e-5,zone_ss_max=1e-3,
+             zone_por_min=.3,zone_por_max=.3,nobs=1,
+             particle_count_mode='cell',total_source_particles=16)
+    for key,value in vars(c.solver).items():v['s_'+key]=value
+    for i in range(5):v.update({f'obs_x{i}':400.+100*i,f'obs_y{i}':200.,f'obs_z{i}':10.})
+    return v
+
+
 def values():
     if '_model_values' not in st.session_state:
-        c=Config();v=asdict(c);v.pop('zones');v.pop('solver');v.pop('observations')
-        v.update(expert=False,sliders=False,k=c.k/86400,src_layer=1,grid_mode='count',cell_x=c.dx,cell_y=c.dy,
-                 zones_preset='homogeneous',zone_seed=42,random_unit_x=c.dx,random_unit_y=c.dy,
-                 zone_k_min=1e-5,zone_k_max=1e-3,zone_ss_min=1e-5,zone_ss_max=1e-3,
-                 zone_por_min=.3,zone_por_max=.3,nobs=1)
-        for key,value in vars(c.solver).items():v['s_'+key]=value
-        for i in range(5):v.update({f'obs_x{i}':400.+100*i,f'obs_y{i}':200.,f'obs_z{i}':10.})
-        st.session_state['_model_values']=v
+        st.session_state['_model_values']=default_values()
     v=st.session_state['_model_values']
     v.setdefault('particle_count_mode','cell')
     v.setdefault('source_particle_count',None)
@@ -149,7 +155,7 @@ def build_config(v):
 def _flow(t,v):
     cols=st.columns(3,gap='medium')
     with cols[0]:
-        with panel('spatial_panel','Model extent and spatial discretization',t,True):
+        with panel('spatial_panel','Model extent and spatial discretization',t):
             number('length','Model length in x-direction (m)',t,100.,10000.,50.,sliders=v['sliders'])
             number('width','Model width in y-direction (m)',t,50.,5000.,25.,sliders=v['sliders'])
             number('thickness','Aquifer thickness / top elevation (m)',t,1.,500.,1.,sliders=v['sliders'])
@@ -163,12 +169,12 @@ def _flow(t,v):
                 with b:number('cell_y','Cell width y (m)',t,.1,2000.,1.)
             if v['expert'] or v['nlay']>1:number('nlay','Number of layers',t,1,31,1)
     with cols[1]:
-        with panel('scenario_panel','Hydraulic properties',t,True):
+        with panel('scenario_panel','Hydraulic properties',t):
             number('k','Hydraulic conductivity K (m/s)',t,1e-9,1.,format='%.2e')
             number('porosity','Effective porosity (-)',t,.01,.8,.01)
             number('ss','Specific storage Ss (1/m)',t,1e-9,.1,format='%.2e')
             if v['expert']:number('kv_ratio','Vertical / horizontal K',t,.001,100.,.1)
-        with panel('complexity_panel','Hydrogeology and zonation',t,True):
+        with panel('complexity_panel','Hydrogeology and zonation',t):
             widget('selectbox','zones_preset','Hydrogeology preset',t,options=list(PRESETS),format_func=lambda x:t('preset_'+x))
             if v['zones_preset']=='random':
                 number('zone_seed','Random seed',t,0,2**31-1,1)
@@ -182,7 +188,7 @@ def _flow(t,v):
                 st.caption(t('random_hint'))
             elif v['zones_preset'] in ('lens','channel','barrier'):st.caption(t('preset_hint_'+v['zones_preset']))
     with cols[2]:
-        with panel('boundary_panel','Boundary conditions',t,True):
+        with panel('boundary_panel','Boundary conditions',t):
             number('head_left','Specified head left (m)',t,0.,1000.,.5,sliders=v['sliders'])
             number('head_right','Specified head right (m)',t,0.,1000.,.5,sliders=v['sliders'])
         with panel('solver_panel','Numerical solution for flow',t):
@@ -196,22 +202,23 @@ def _flow(t,v):
 def _transport(t,v):
     cols=st.columns(3,gap='medium')
     with cols[0]:
-        with panel('time_panel','Temporal discretization',t,True):
+        with panel('time_panel','Temporal discretization',t):
             number('duration','Transport duration (days)',t,1.,10000.,10.,sliders=v['sliders'])
             if v['expert']:
                 number('s_dt0','DT0 · initial step (days; 0 = automatic)',t,0.,10000.,1.)
-                number('s_ttsmax','TTSMAX · maximum step (days; 0 = automatic)',t,0.,10000.,1.)
-                number('s_ttsmult','TTSMULT · step multiplier',t,1.,10.,.1)
+                if v['method'].startswith('FD '):
+                    number('s_ttsmax','TTSMAX · maximum step (days; 0 = automatic)',t,0.,10000.,1.)
+                    number('s_ttsmult','TTSMULT · step multiplier',t,1.,10.,.1)
                 number('s_mxstrn','MXSTRN · maximum transport steps',t,1,10000000,100)
     with cols[1]:
-        with panel('transport_properties_panel','Transport parameters',t,True):
+        with panel('transport_properties_panel','Transport parameters',t):
             widget('toggle','dispersion','Dispersion',t)
             if v['dispersion']:
                 number('al','Longitudinal dispersivity (m)',t,0.,1000.,1.)
                 number('trpt','Horizontal transverse / longitudinal',t,0.,1.,.01)
                 if v['nlay']>1:number('trpv','Vertical transverse / longitudinal',t,0.,1.,.01)
     with cols[2]:
-        with panel('transport_boundary_panel','Boundary conditions and source',t,True):
+        with panel('transport_boundary_panel','Boundary conditions and source',t):
             widget('selectbox','source_kind','Input signal',t,options=['pulse','continuous','dirac'],format_func=lambda x:t('signal_'+x))
             if v['source_kind']=='dirac':number('source_mass','Released mass (g)',t,.001,1e9,100.)
             else:number('mass_rate','Mass input rate (g/day)',t,.001,1e9,10.)
@@ -230,55 +237,67 @@ def _transport(t,v):
                     if v['src_layer']>v['nlay']:
                         v['src_layer']=v['nlay'];st.session_state['src_layer']=v['nlay']
                     number('src_layer','Source layer (1 = top)',t,1,v['nlay'],1)
-        with panel('transport_solver_panel','Numerical solution for transport',t,True):
+        with panel('transport_solver_panel','Numerical solution for transport',t):
             widget('selectbox','method','MT3D advection method',t,options=list(METHODS),format_func=lambda x:SHORT_METHOD[x])
             if v['expert']:st.caption(t('expert_transport_location_hint'))
-    if v['expert']:
-        with panel('expert_solver_panel','Expert transport solver settings',t,True):
-            st.caption(t('expert_transport_hint'))
-            a,b,d=st.columns(3)
-            with a:number('s_percel','PERCEL · Courant number',t,.001,10.,.05)
-            with b:number('s_cclose','CCLOSE · concentration tolerance',t,1e-12,1.,format='%.2e')
-            with d:number('s_timeout','Timeout per executable (seconds)',t,1,3600,10)
-            labels={
-                'mxpart':'MXPART · maximum particles','itrack':'ITRACK · tracking algorithm','wd':'WD · concentration weighting',
-                'dceps':'DCEPS · gradient threshold','nplane':'NPLANE · particle planes','npl':'NPL · low-gradient particles',
-                'nph':'NPH · high-gradient particles','npmin':'NPMIN · minimum particles/cell','npmax':'NPMAX · maximum particles/cell',
-                'interp':'INTERP · interpolation','nlsink':'NLSINK · sink planes','npsink':'NPSINK · sink particles',
-                'dchmoc':'DCHMOC · HMOC threshold','mxiter':'MXITER · GCG outer iterations','iter1':'ITER1 · GCG inner iterations',
-                'isolve':'ISOLVE · preconditioner','ncrs':'NCRS · cross-dispersion','accl':'ACCL · relaxation','iprgcg':'IPRGCG · print interval'}
-            positive={'mxpart','nph','npmax','npsink','mxiter','iter1'};selections={'itrack':[1,2,3],'interp':[1],'isolve':[1,2,3],'ncrs':[0,1]}
-            cols=st.columns(3)
-            for idx,(key,label) in enumerate(labels.items()):
-                with cols[idx%3]:
-                    if key in selections:widget('selectbox','s_'+key,label,t,options=selections[key])
-                    else:
-                        val=v['s_'+key]
-                        if isinstance(val,int):number('s_'+key,label,t,1 if key in positive else 0,10000000,1)
-                        else:number('s_'+key,label,t,.5 if key=='wd' else 0.,1. if key=='wd' else 1e6,format='%.8g')
-    # Keep the full-width MT3D expander next in reading order after its method
-    # selector. MODPATH is an independent comparison and follows all MT3D controls.
-    with panel('particle_settings_panel','MODPATH settings',t,True):
+        if v['expert']:_expert_transport(t,v)
+        # Keep the activation control visible in the right column even while
+        # the numerical and particle-setting expanders are closed.
         widget('toggle','track_particles','MODPATH particle comparison',t)
         if v['track_particles']:
-            a,b,d=st.columns(3)
-            with a:widget('selectbox','particle_count_mode','MODPATH particle count',t,
-                          options=['cell','total'],format_func=lambda x:t('particle_count_'+x))
-            with b:
+            with panel('particle_settings_panel','MODPATH settings',t):
+                widget('selectbox','particle_count_mode','MODPATH particle count',t,
+                       options=['cell','total'],format_func=lambda x:t('particle_count_'+x))
                 if v['particle_count_mode']=='cell':number('particles_per_cell','Particles per source cell',t,1,100000,1)
                 else:number('total_source_particles','Particles in the whole source per release',t,1,100000,1)
-            with d:
                 if v['source_kind']!='dirac':number('release_groups','Release batches (pulse / continuous)',t,1,100,1)
-            cells=v['src_ncol']*v['src_nrow']*(v['nlay'] if v['source_all_layers'] else 1)
-            count=cells*v['particles_per_cell'] if v['particle_count_mode']=='cell' else v['total_source_particles']
-            groups=1 if v['source_kind']=='dirac' else v['release_groups']
-            st.caption(t('particle_count_summary',count=count,cells=cells,groups=groups,total=count*groups))
+                cells=v['src_ncol']*v['src_nrow']*(v['nlay'] if v['source_all_layers'] else 1)
+                count=cells*v['particles_per_cell'] if v['particle_count_mode']=='cell' else v['total_source_particles']
+                groups=1 if v['source_kind']=='dirac' else v['release_groups']
+                st.caption(t('particle_count_summary',count=count,cells=cells,groups=groups,total=count*groups))
+
+
+def expert_parameter_keys(method):
+    """MT3D ADV records B2–B5; GCG is used for every method in this lab."""
+    keys=['percel','cclose','timeout']
+    if method in ('MOC','MMOC','HMOC'):keys+=['itrack','wd']
+    if method in ('MOC','HMOC'):keys+=['mxpart','dceps','nplane','npl','nph','npmin','npmax']
+    if method in ('MMOC','HMOC'):keys+=['interp','nlsink','npsink']
+    if method=='HMOC':keys+=['dchmoc']
+    return keys+['mxiter','iter1','isolve','ncrs','accl','iprgcg']
+
+
+def _expert_transport(t,v):
+    # A sibling of the method expander, in the same right-hand column, before
+    # the always-visible MODPATH toggle. Hidden method values remain canonical.
+    with panel('expert_solver_panel','Expert transport solver settings',t):
+        st.caption(t('expert_transport_hint',method=SHORT_METHOD[v['method']]))
+        number('s_percel','PERCEL · Courant number',t,.001,10.,.05)
+        number('s_cclose','CCLOSE · concentration tolerance',t,1e-12,1.,format='%.2e')
+        number('s_timeout','Timeout per executable (seconds)',t,1,3600,10)
+        labels={
+            'mxpart':'MXPART · maximum particles','itrack':'ITRACK · tracking algorithm','wd':'WD · concentration weighting',
+            'dceps':'DCEPS · gradient threshold','nplane':'NPLANE · particle planes','npl':'NPL · low-gradient particles',
+            'nph':'NPH · high-gradient particles','npmin':'NPMIN · minimum particles/cell','npmax':'NPMAX · maximum particles/cell',
+            'interp':'INTERP · interpolation','nlsink':'NLSINK · sink planes','npsink':'NPSINK · sink particles',
+            'dchmoc':'DCHMOC · HMOC threshold','mxiter':'MXITER · GCG outer iterations','iter1':'ITER1 · GCG inner iterations',
+            'isolve':'ISOLVE · preconditioner','ncrs':'NCRS · cross-dispersion','accl':'ACCL · relaxation','iprgcg':'IPRGCG · print interval'}
+        positive={'mxpart','nph','npmax','npsink','mxiter','iter1'}
+        selections={'itrack':[1,2,3],'interp':[1],'isolve':[1,2,3],'ncrs':[0,1]}
+        for key in expert_parameter_keys(v['method'])[3:]:
+            label=labels[key]
+            if key=='accl' and v['s_isolve']!=2:continue
+            if key in selections:widget('selectbox','s_'+key,label,t,options=selections[key])
+            else:
+                val=v['s_'+key]
+                if isinstance(val,int):number('s_'+key,label,t,1 if key in positive else 0,10000000,1)
+                else:number('s_'+key,label,t,.5 if key=='wd' else 0.,1. if key=='wd' else 1e6,format='%.8g')
 
 
 def _postprocessing(t,v):
     a,b=st.columns([2,1])
     with a:
-        with panel('observation_panel','Observation points',t,True):
+        with panel('observation_panel','Observation points',t):
             number('nobs','Number of observation points',t,1,5,1)
             for i in range(v['nobs']):
                 x,y,z=st.columns(3)
@@ -287,7 +306,7 @@ def _postprocessing(t,v):
                 with z:number(f'obs_z{i}',f'P{i+1} · elevation z (m)',t,0.,500.,1.)
             st.caption(t('observation_hint'))
     with b:
-        with panel('output_panel','Output settings',t,True):
+        with panel('output_panel','Output settings',t):
             number('outputs','Saved transport times',t,5,201,2)
             st.caption(t('output_hint'))
 

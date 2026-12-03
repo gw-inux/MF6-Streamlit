@@ -15,7 +15,7 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator
 from . import plots
 from .figure_io import SCRIPT_FONTS, svg_figure
 
-MAX_FRAMES = 80
+MAX_FRAMES = 100
 MAX_3D_CELLS = 12000
 MAX_HTML_BYTES = 45 * 1024 * 1024
 LOW_CONCENTRATION_GAMMA = .35
@@ -40,7 +40,7 @@ class _SignedPowerNorm(colors.TwoSlopeNorm):
 def frame_indices(times, count):
     """Subsample saved times, including both endpoints; never invent output."""
     if not isinstance(count, (int, np.integer)) or not 2 <= count <= MAX_FRAMES:
-        raise ValueError('Choose between 2 and 80 animation frames.')
+        raise ValueError(f'Choose between 2 and {MAX_FRAMES} animation frames.')
     return np.unique(np.rint(np.linspace(0, len(times)-1, min(count,len(times)))).astype(int))
 
 

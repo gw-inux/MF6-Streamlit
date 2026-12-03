@@ -14,7 +14,8 @@ import sys
 
 APP_DIRECTORY=Path(__file__).resolve().parent
 REQUIRED_FILES=('__init__.py','app.py','transport_lab/__init__.py',
-                'transport_lab/controls.py','transport_lab/plots.py')
+                'transport_lab/controls.py','transport_lab/plots.py',
+                'transport_lab/scenarios.py','transport_lab/scenario_controls.py')
 
 
 def incomplete_update(files):
@@ -52,7 +53,8 @@ controls=importlib.import_module(namespace+'.transport_lab.controls')
 plots=importlib.import_module(namespace+'.transport_lab.plots')
 incompatible=[]
 if any(not callable(getattr(controls,name,None)) for name in
-       ('model_inputs','navigation','panel','page_width_control','page_width_css','run_label_css')):
+       ('model_inputs','navigation','panel','page_width_control','page_width_css','run_label_css',
+        'default_values','expert_parameter_keys')):
     incompatible.append('transport_lab/controls.py')
 plume=getattr(plots,'plume_figure',None)
 if not callable(plume) or not {'show_grid','relative'}.issubset(inspect.signature(plume).parameters):

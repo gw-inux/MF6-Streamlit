@@ -65,7 +65,7 @@ L'archivio contiene input, log, concentrazioni, carichi, bilanci e particelle, i
 Eseguire l'esperimento iniziale a impulso per vedere pennacchio, profili, curve di arrivo e confronto dei metodi.
 
 <!-- key: footer -->
-MT3D 2D/3D · v{version} · Versione di lavoro per lezioni dal vivo · Sviluppato da Thomas Reimann · TU Dresden · The Groundwater Project
+MT3D 2D/3D · v{version} · Versione di lavoro per lezioni dal vivo
 
 <!-- key: transient_hint -->
 Il campo iniziale si equilibra; il carico a destra cambia a t = 0.
@@ -1031,7 +1031,7 @@ Particelle nell’intera sorgente per rilascio
 {count} particelle in {cells} celle sorgente × {groups} rilasci = {total} particelle.
 
 <!-- key: expert_transport_hint -->
-Sono visibili tutte le impostazioni del solutore di trasporto. NPL / NPH e NPMIN / NPMAX controllano le particelle MOC / HMOC; MXPART ne limita il totale. Gli aiuti indicano i metodi applicabili. MODPATH usa particelle separate.
+Parametri utilizzati da {method} e dal solutore GCG comune. Le impostazioni nascoste vengono conservate. MODPATH usa particelle e controlli separati.
 
 <!-- key: Plume animation -->
 Animazione del pennacchio
@@ -1370,7 +1370,7 @@ Celle sorgente in questa direzione. Verificare l’impronta; cambiare geometria 
 2D anima pianta e sezioni. 3D mostra concentrazioni nei centri con vista fissa; richiede più strati.
 
 <!-- key: help_animation_frames -->
-Fino a 80 stati salvati, inclusi primo e ultimo. Nessuna interpolazione temporale della concentrazione.
+Fino a {maximum} stati salvati, inclusi primo e ultimo. Nessuna interpolazione temporale della concentrazione.
 
 <!-- key: help_animation_fps -->
 Fotogrammi per secondo reale. Ogni immagine indica il tempo simulato; non cambia il modello.
@@ -1475,4 +1475,111 @@ Generazione dell’animazione… {percent} %
 Impostazioni MODPATH
 
 <!-- key: expert_transport_location_hint -->
-I parametri avanzati di MT3D si trovano nel pannello espandibile separato **Impostazioni esperte del solutore di trasporto**, subito sotto. Seguono le impostazioni MODPATH.
+Le impostazioni esperte specifiche del metodo sono nel pannello successivo, subito sopra il comando MODPATH.
+
+<!-- key: footer_credit -->
+Sviluppato da Thomas Reimann · TU Dresden · The Groundwater Project
+
+<!-- key: Suggested pre-settings for scenario analysis -->
+Impostazioni suggerite per l’analisi degli scenari
+
+
+<!-- key: Reset all settings -->
+Ripristina tutte le impostazioni
+
+
+<!-- key: scenario_none -->
+**Impostazione attiva: nessuna.**
+
+
+<!-- key: scenario_active -->
+**Impostazione attiva: {name}.**
+
+
+<!-- key: scenario_active_modified -->
+**Impostazione attiva: {name} — dati modificati.**
+
+
+<!-- key: scenario_intro -->
+Scegli un esperimento idealizzato. Tutti i casi descrivono trasporto conservativo in un acquifero confinato omogeneo. I casi ispirati alla lezione rappresentano scale spaziali, temporali e segnali di ingresso; non riproducono i siti, le reazioni, la ricarica o il pompaggio.
+
+
+<!-- key: scenario_reset_help -->
+Ripristina i dati iniziali, disattiva gli scenari e avvia una nuova serie. Lingua e larghezza della pagina restano invariate.
+
+
+<!-- key: scenario_button_help -->
+Attiva questa configurazione completa oppure disattivala per ripristinare i dati precedenti al primo scenario. Ogni cambio avvia una nuova serie; esporta i risultati da conservare.
+
+
+<!-- key: Activate preset -->
+Attiva impostazione
+
+
+<!-- key: Deactivate preset -->
+Disattiva impostazione
+
+
+<!-- key: scenario_scale -->
+{length:g} × {width:g} m · {duration:g} giorni · Δx = {dx:g} m · {signal} · Peₓ = {peclet:g}
+
+
+<!-- key: scenario_comparison_note -->
+Confronta forma del pennacchio, curva di arrivo, concentrazione minima, bilancio di massa e tempo di calcolo. Un buon bilancio non dimostra l’accuratezza. Disattiva ripristina i dati precedenti; Ripristina recupera quelli iniziali. Entrambi avviano una nuova serie.
+
+
+<!-- key: scenario_sharp_title -->
+Fronte netto / rilascio istantaneo
+
+
+<!-- key: scenario_sharp_body -->
+Rilasciare istantaneamente 5.000 g; αL = 0,5 m. Confrontare TVD, MOC e FD. Per HMOC, confrontare DCHMOC = 0,001, 0,005 e 0,01; valutare forma e bilancio di massa.
+
+
+<!-- key: scenario_diffuse_title -->
+Sorgente estesa / impulso finito
+
+
+<!-- key: scenario_diffuse_body -->
+Immettere 25 g/giorno per 200 giorni su 50 × 50 m; αL = 20 m. Confrontare FD centrale, FD a monte e TVD dopo la fine dell’immissione.
+
+
+<!-- key: scenario_smooth_title -->
+Pennacchio regolare / forte dispersione
+
+
+<!-- key: scenario_smooth_body -->
+Rilasciare istantaneamente 5.000 g; αL = 200 m. Confrontare MMOC, FD centrale e TVD a 50–100 giorni. La dispersività volutamente elevata illustra un limite con fronte regolare.
+
+
+<!-- key: scenario_large_step_title -->
+Passi temporali grandi / FD implicite
+
+
+<!-- key: scenario_large_step_body -->
+Rilasciare 5.000 g; αL = 20 m. Partire da DT0 = 50 giorni; confrontare 1, 10, 50 e 100 giorni. Mantenere 11 uscite e TTSMULT = 1. TVD richiede PERCEL ≤ 1.
+
+
+<!-- key: scenario_tracer_title -->
+Breve prova con tracciante
+
+
+<!-- key: scenario_tracer_body -->
+Un impulso di un giorno a 500 g/giorno, αL = 0,5 m e osservazione a 20 m danno un arrivo intorno al giorno 20. Confrontare TVD, MOC e FD. Ispirato all’esempio di Zeitz.
+
+
+<!-- key: scenario_regional_title -->
+Apporto regionale continuo
+
+
+<!-- key: scenario_regional_body -->
+Una sorgente di 1.050 × 1.050 m immette 100 g/giorno per 20 anni; αL = 100 m. Confrontare FD e TVD per variazioni lente ed estese. Ispirato a Mannheim-Rheinau; l’apporto conservativo sostituisce la lisciviazione.
+
+
+<!-- key: scenario_persistent_title -->
+Pennacchio persistente / fine sorgente
+
+
+<!-- key: scenario_persistent_body -->
+Una sorgente di 60 × 60 m immette 100 g/giorno per cinque anni, seguiti da 15 anni senza apporto; αL = 10 m. Confrontare TVD, MOC/HMOC e FD. Ispirato a Long Island; senza degradazione.
+
