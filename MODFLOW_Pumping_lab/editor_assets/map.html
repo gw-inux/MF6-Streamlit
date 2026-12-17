@@ -1,0 +1,47 @@
+<div id="editor">
+  <div id="mapPane">
+    <svg id="map" viewBox="0 0 584 584" aria-label="Plan view of the aquifer in metres">
+      <g id="axes"></g>
+      <rect x="63" y="18" width="500" height="500" fill="#ecf4f7"/>
+      <image id="field" x="63" y="18" width="500" height="500" preserveAspectRatio="none"/>
+      <g id="features"></g>
+      <rect id="domain" x="63" y="18" width="500" height="500" fill="transparent" stroke="#385973"
+            stroke-width="1.25" tabindex="0" role="application"
+            aria-label="Map editor. Use arrows to move a cell, Enter to add a point, Escape to undo."/>
+    </svg>
+    <div id="legend">
+      <span id="wellLegend"><i class="well"></i>Selected well</span>
+      <span id="otherLegend"><i class="other"></i>Other wells</span>
+      <span><i class="chd"></i>Specified head</span>
+      <span id="riverLegend"><i class="riv"></i>River</span>
+      <span id="siteLegend"><i class="site"></i>Siting line</span>
+    </div>
+    <div id="scale" hidden>K (m/s, log scale) <span id="low"></span><i class="scale"></i><span id="high"></span></div>
+  </div>
+  <div id="panel">
+    <strong>Map tools</strong>
+    <div id="wellPicker" role="group" aria-label="Select a well to position"></div>
+    <div id="tools">
+      <button id="point">Place well</button>
+      <button id="line">Well on line</button>
+      <button id="river">Draw river</button>
+      <button id="move">Move vertex</button>
+    </div>
+    <div id="hint"></div>
+    <div id="distance" hidden>
+      <label for="percent">Distance along siting line</label>
+      <input id="percent" type="range" min="0" max="100" step="0.1"/>
+      <output id="measure"></output>
+    </div>
+    <label class="check"><input id="grid" type="checkbox"/>Show grid</label>
+    <div id="coords">
+      <div id="cursor">Cursor · x, y (m)</div>
+      <div id="wellCoord"></div>
+      <div id="cell"></div>
+      <div id="riverLength"></div>
+    </div>
+    <div id="message" aria-live="polite"></div>
+    <div id="edits"><button id="undo">Undo</button><button id="reset">Reset draft</button></div>
+    <button id="apply">Apply geometry</button>
+  </div>
+</div>

@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dewatering plan · Lageplan</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.35 system-ui,sans-serif;color:#14354b;background:transparent}
+body{margin:0;padding:1px 0}
+main{width:100%;max-width:910px;margin:0 auto;padding:11px 13px;border:1px solid #c7d7e1;border-radius:12px;background:#fff}
+.row,.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row{justify-content:space-between}
+button,select{color:#20445e;background:#fff;border:1px solid #b6cbd6;border-radius:7px;line-height:1.2;font-family:inherit;font-weight:550;font-size:13px;cursor:pointer;padding:7px 10px}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover,select:hover{background:#e8f4fa;border-color:#528299}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:#174d70;color:white;border-color:#174d70}
+button:focus-visible,canvas:focus-visible,select:focus-visible{outline:2px solid #118395;outline-offset:2px}
+#apply,#apply:hover{background:#006e78;color:white;border-color:#006e78;padding:9px 14px}
+#apply:hover:enabled{background:#065963}
+#hint{margin:8px 0 3px;font-size:13px;color:#405967;min-height:2.7em}
+canvas{display:block;width:100%;max-width:805px;margin:0 auto;cursor:crosshair;touch-action:manipulation}
+#metrics,#foot,#viewbar,#limits{font-size:12px;font-variant-numeric:tabular-nums;color:#3b5c6e}
+#metrics{padding:4px 0}
+#viewbar{padding:7px 0 0;margin-top:8px;border-top:1px solid #e0e9ed}
+#metrics select,#viewbar select,#viewbar button{font-size:12px;padding:5px 7px}
+#limits{border-bottom:1px solid #e0e9ed;padding:3px 0 7px;margin-bottom:8px}
+#limits::before{content:"";display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:5px;border:1px dashed #7b8b99;background:#e1e6eb}
+#extent{max-width:100%}
+#count{font-size:13px;font-weight:650;color:#14354b}
+#report{flex:1;min-width:120px}
+#message{font-size:12px;color:#3d5d72}
+#message.error{color:#a52a19}
+#coords{white-space:nowrap;min-width:145px}
+#frame{height:auto}
+@media (max-width:460px){main{padding:9px}button{padding:7px}.row,.group{gap:4px}#metrics{font-size:11px}#hint{min-height:4.05em}#apply{padding:8px}}
+</style>
+</head>
+<body>
+<main id="frame">
+  <div class="row">
+    <div class="group" id="modes">
+      <button id="add"></button><button id="move"></button><button id="remove"></button>
+    </div>
+    <div class="group"><button id="undo"></button><button id="clear"></button></div>
+  </div>
+  <div class="row" id="viewbar">
+    <div class="group">
+      <label id="extentLabel" for="extent"></label>
+      <select id="extent">
+        <option value="local"></option><option value="intermediate"></option>
+        <option value="full"></option><option value="pit" hidden></option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="target"></button>
+      <button id="zoom"></button>
+    </div>
+  </div>
+  <div id="hint"></div>
+  <canvas id="map" width="598" height="452" tabindex="0"></canvas>
+  <div class="row" id="metrics">
+    <span id="coords"></span>
+    <span id="range"></span>
+    <div class="group">
+      <label id="snapLabel" for="snap"></label>
+      <select id="snap"><option value="0.1"></option><option value="0.5"></option><option value="1" selected></option><option value="5"></option></select>
+    </div>
+  </div>
+  <div id="limits"></div>
+  <div class="row" id="foot">
+    <div id="report">
+      <div id="count"></div>
+      <div id="message" role="status" aria-live="polite"></div>
+    </div>
+    <button id="apply"></button>
+  </div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("map"), ctx=canvas.getContext("2d");
+const strings={
+  en:{
+    add:"Add",move:"Move",remove:"Delete",undo:"Undo",clear:"Clear all",
+    zoom:"Zoom to pit",back:"Previous view",snap:"Snap",applyPit:"Apply pit",applyWells:"Apply wells",
+    extent:"View",local:"Local",intermediate:"Intermediate",full:"Full aquifer",pit:"Pit detail",
+    target:"Zoom here",pan:"Re-centre",targetHint:"Click the map to centre the local view there. Esc cancels.",
+    margin:"Minimum distance from the model edge",blocked:"Choose a location outside the grey edge strip.",
+    closed:"No wells",moveHint:"Click a point, then its new location. Esc cancels the selection.",
+    removeHint:"Click a point to remove it.",selected:"Selected point",
+    rectangle:"Click two opposite corners. A new pair replaces the existing rectangle.",
+    second:"Click the opposite corner to complete the rectangle.",
+    polygon:"Click vertices in sequence. Apply pit closes the last edge automatically.",
+    wells:"Click outside the pit to add a well. Set individual discharges below the map.",
+    countRectangle:"Corners",countPolygon:"Vertices",countWells:"Wells",choose:"Select a point.",
+    outside:"Choose a location within the grid.",inside:"Wells must lie outside the pit and its edge.",
+    restricted:"The northern strip is unavailable.",duplicate:"A point already occupies this location.",
+    limit:"Maximum number of points reached.",active:"At least one well must have a positive weight.",
+    weight:"Check the weights in the table.",invalid:"Check point",empty:"Add a well to continue.",
+    hidden:"outside view",shortRect:"Two opposite corners needed.",shortPoly:"At least three vertices needed.",
+    shape:"Edges cross or overlap. Move or delete a vertex.",flat:"The pit must have a positive area.",
+    origin:"Origin at model centre",pending:"Changes pending",current:"Current geometry",
+    map:"Plan view in metres from the model centre. North is up."
+  },
+  de:{
+    add:"Setzen",move:"Verschieben",remove:"Löschen",undo:"Zurück",clear:"Alle löschen",
+    zoom:"Zur Baugrube",back:"Letzte Ansicht",snap:"Schritt",applyPit:"Baugrube übernehmen",applyWells:"Brunnen übernehmen",
+    extent:"Ansicht",local:"Lokal",intermediate:"Umgebung",full:"Ganzer Aquifer",pit:"Baugrubendetail",
+    target:"Hier zoomen",pan:"Zentrieren",targetHint:"Kartenpunkt als Mitte der lokalen Ansicht anklicken. Esc bricht ab.",
+    margin:"Mindestabstand zum Modellrand",blocked:"Bitte einen Punkt außerhalb des grauen Randstreifens wählen.",
+    closed:"Sperrfläche",moveHint:"Punkt wählen, dann den neuen Standort anklicken. Esc hebt die Auswahl auf.",
+    removeHint:"Zum Löschen einen Punkt anklicken.",selected:"Gewählter Punkt",
+    rectangle:"Zwei gegenüberliegende Ecken anklicken. Ein neues Paar ersetzt das bisherige Rechteck.",
+    second:"Zum Abschließen des Rechtecks die gegenüberliegende Ecke anklicken.",
+    polygon:"Eckpunkte der Reihe nach setzen. Beim Übernehmen schließt sich das Polygon automatisch.",
+    wells:"Außerhalb der Baugrube klicken, um einen Brunnen zu setzen. Einzelraten unter der Karte einstellen.",
+    countRectangle:"Ecken",countPolygon:"Eckpunkte",countWells:"Brunnen",choose:"Bitte einen Punkt wählen.",
+    outside:"Bitte einen Standort im Raster wählen.",inside:"Brunnen müssen außerhalb der Baugrube und ihres Randes liegen.",
+    restricted:"Der nördliche Streifen ist gesperrt.",duplicate:"An diesem Standort liegt bereits ein Punkt.",
+    limit:"Maximale Punktanzahl erreicht.",active:"Mindestens ein Brunnen muss ein positives Gewicht haben.",
+    weight:"Bitte die Gewichte in der Tabelle prüfen.",invalid:"Punkt prüfen",empty:"Bitte einen Brunnen setzen.",
+    hidden:"außerhalb der Ansicht",shortRect:"Zwei gegenüberliegende Ecken erforderlich.",shortPoly:"Mindestens drei Eckpunkte erforderlich.",
+    shape:"Kanten schneiden oder überlagern sich. Eckpunkt verschieben oder löschen.",flat:"Die Baugrubenfläche muss positiv sein.",
+    origin:"Ursprung in Modellmitte",pending:"Noch nicht übernommen",current:"Aktuelle Geometrie",
+    map:"Lageplan in Metern ab Modellmitte. Norden ist oben."
+  }
+};
+let data,t,points=[],undo=[],mode="add",selected=-1,view,issue="",hover=null;
+let extent="local",bounds,previousView=null,targeting=false;
+const send=(type,args)=>window.parent.postMessage({isStreamlitMessage:true,type:"streamlit:"+type,...args},"*");
+const copy=rows=>rows.map(p=>p.slice());
+const wells=()=>data.mode==="wells";
+const rectangle=()=>data.mode==="rectangle";
+const maxCount=()=>wells()?40:rectangle()?2:32;
+const setback=()=>wells()?50:100;
+const domain=()=>[-data.lx/2,-data.ly/2,data.lx/2,data.ly/2];
+const limits=()=>domain().map((n,i)=>n+(i<2?setback():-setback()));
+const activeBounds=()=>bounds;
+const within=([x,y],[a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d;
+const snap=n=>{const step=Number($("snap").value);return Math.round(Math.round(n/step)*step*10)/10};
+const fmt=(n,d=1)=>n.toFixed(d).replace(".",data.lang==="de"?",":".");
+const epsilon=1e-8;
+function ring(rows=points){
+  if(wells())return data.vertices;
+  if(!rectangle()||rows.length<2)return rows;
+  const [[x1,y1],[x2,y2]]=rows;
+  const lo=Math.min(x1,x2),hi=Math.max(x1,x2),bottom=Math.min(y1,y2),top=Math.max(y1,y2);
+  return [[lo,bottom],[hi,bottom],[hi,top],[lo,top]];
+}
+function bbox(vertices){
+  const x=vertices.map(p=>p[0]),y=vertices.map(p=>p[1]);
+  return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
+}
+function area(vertices){
+  if(vertices.length<3)return 0;
+  let sum=0;
+  for(let i=0;i<vertices.length;i++){
+    const a=vertices[i],b=vertices[(i+1)%vertices.length];
+    sum+=a[0]*b[1]-a[1]*b[0];
+  }
+  return Math.abs(sum)/2;
+}
+function orientation(a,b,p){
+  const cross=(b[0]-a[0])*(p[1]-a[1])-(p[0]-a[0])*(b[1]-a[1]);
+  return Math.abs(cross)<epsilon?0:Math.sign(cross);
+}
+function onSegment(p,a,b){
+  return orientation(a,b,p)===0&&
+     p[0]>=Math.min(a[0],b[0])-epsilon&&p[0]<=Math.max(a[0],b[0])+epsilon&&
+     p[1]>=Math.min(a[1],b[1])-epsilon&&p[1]<=Math.max(a[1],b[1])+epsilon;
+}
+// Horizontal half-open ray crossing handles concavities. The boundary is excluded for wells.
+function covers(p,vertices){
+  let inside=false;
+  for(let i=0;i<vertices.length;i++){
+    const a=vertices[i],b=vertices[(i+1)%vertices.length];
+    if(onSegment(p,a,b))return true;
+    if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<a[0]+(p[1]-a[1])*(b[0]-a[0])/(b[1]-a[1]))inside=!inside;
+  }
+  return inside;
+}
+function crosses(vertices){
+  const n=vertices.length;
+  for(let i=0;i<n;i++){
+    const a=vertices[i],b=vertices[(i+1)%n],next=vertices[(i+2)%n];
+    if(onSegment(next,a,b)||onSegment(a,b,next))return true; // adjacent reversal
+    for(let j=i+2;j<n;j++){
+      if(i===0&&j===n-1)continue;
+      const c=vertices[j],d=vertices[(j+1)%n];
+      if(onSegment(c,a,b)||onSegment(d,a,b)||onSegment(a,c,d)||onSegment(b,c,d))return true;
+      if(orientation(a,b,c)*orientation(a,b,d)<0&&orientation(c,d,a)*orientation(c,d,b)<0)return true;
+    }
+  }
+  return false;
+}
+function errorAt(p,index){
+  const [x,y,w]=p;
+  if(!within(p,domain()))return "outside";
+  if(!within(p,limits()))return "blocked";
+  if(wells()){
+    if(!Number.isFinite(w)||w<0)return "weight";
+    if(covers(p,data.vertices))return "inside";
+    if(data.restricted&&y>=bbox(data.vertices)[3])return "restricted";
+  }
+  if(points.some(([a,b],j)=>j!==index&&x===a&&y===b))return "duplicate";
+  return "";
+}
+function error(){
+  if(points.length>maxCount())return t.limit;
+  for(let i=0;i<points.length;i++){
+    const bad=errorAt(points[i],i);
+    if(bad)return t.invalid+" "+(i+1)+" · "+t[bad];
+  }
+  if(wells()){
+    if(!points.length)return t.empty;
+    return points.some(p=>p[2]>0)?"":t.active;
+  }
+  if(rectangle()&&points.length!==2)return t.shortRect;
+  if(!rectangle()&&points.length<3)return t.shortPoly;
+  const poly=ring();
+  if(!rectangle()&&crosses(poly))return t.shape;
+  return area(poly)<epsilon?t.flat:"";
+}
+// Viewports are fixed while drawing. Extent changes never transform model coordinates.
+const middle=([a,b,c,d])=>[(a+c)/2,(b+d)/2];
+const sizeOf=([a,b,c,d])=>[c-a,d-b];
+const compact=n=>fmt(n,1).replace(/[.,]0$/,"");
+function viewSize(name){
+  if(name==="full")return [data.lx,data.ly];
+  if(name==="pit")return sizeOf(bounds);
+  const [w,h]=wells()?[240,190]:[200,150];
+  if(name==="local")return [Math.min(w,data.lx),Math.min(h,data.ly)];
+  return [Math.min(600,(w+data.lx)/2,data.lx),Math.min(450,(h+data.ly)/2,data.ly)];
+}
+function windowAt([x,y],[width,height]){
+  const [left,bottom,right,top]=domain();
+  const w=Math.min(width,data.lx)/2,h=Math.min(height,data.ly)/2;
+  const cx=Math.max(left+w,Math.min(right-w,x)),cy=Math.max(bottom+h,Math.min(top-h,y));
+  return [cx-w,cy-h,cx+w,cy+h];
+}
+function focusBounds(){
+  const poly=ring();
+  if(!poly.length)return null;
+  const box=bbox(poly),[width,height]=sizeOf(box),[w,h]=viewSize("local");
+  const span=Math.max(30,width+24,(height+24)*w/h);
+  return windowAt(middle(box),[span,span*h/w]);
+}
+function resetView(){
+  extent="local";bounds=windowAt([0,0],viewSize("local"));previousView=null;
+  const poly=ring();
+  if(!poly.length||poly.every(p=>within(p,bounds)))return;
+  // Start close to a distant excavation rather than displaying an empty origin.
+  bounds=windowAt(middle(bbox(poly)),viewSize("local"));
+  if(!poly.every(p=>within(p,bounds))){
+    previousView={name:"full",bounds:domain()};extent="pit";bounds=focusBounds();
+  }
+}
+function changeView(name,centre){
+  targeting=false;hover=null;issue="";
+  if(name==="pit"){
+    const box=focusBounds();
+    if(!box)return;
+    previousView={name:extent,bounds};
+    bounds=box;
+  }else{
+    bounds=windowAt(centre||middle(bounds),viewSize(name));
+    previousView=null;
+  }
+  extent=name;
+  display();
+}
+function viewControls(){
+  $("extentLabel").textContent=t.extent;
+  for(const opt of $("extent").options){
+    const [w,h]=viewSize(opt.value);
+    opt.textContent=t[opt.value]+" · "+compact(w)+" × "+compact(h)+" m";
+  }
+  $("extent").value=extent;
+  $("target").textContent=extent==="local"?t.pan:t.target;
+  $("target").setAttribute("aria-pressed",targeting);
+  $("zoom").disabled=extent!=="pit"&&!ring().length;
+  $("zoom").textContent=extent==="pit"?t.back:t.zoom;
+  const [a,b,c,d]=bounds,[,,xlim,ylim]=limits();
+  $("range").textContent="x "+compact(a)+" … "+compact(c)+" m · y "+compact(b)+" … "+compact(d)+" m";
+  $("limits").textContent=t.margin+" "+setback()+" m · |x| ≤ "+compact(xlim)+" m · |y| ≤ "+compact(ylim)+" m";
+}
+function setCoordinates(){
+  const i=hover&&view&&!targeting&&mode!=="add"&&selected===-1?nearest(hover):-1;
+  const p=i>=0?points[i]:hover;
+  $("coords").textContent=p?(i>=0?"#"+(i+1)+" · ":"")+"x "+fmt(p[0])+" · y "+fmt(p[1])+" m":t.origin;
+}
+function display(){
+  ["add","move","remove"].forEach(id=>$(id).setAttribute("aria-pressed",id===mode));
+  $("undo").disabled=!undo.length;
+  $("clear").disabled=!points.length;
+  viewControls();
+  const add=rectangle()&&points.length===1?t.second:t[data.mode];
+  $("hint").textContent=targeting?t.targetHint:(selected<0?"":t.selected+" "+(selected+1)+" · ")+(mode==="add"?add:t[mode+"Hint"]);
+  const outside=points.filter(p=>!within(p,activeBounds())).length;
+  const label=wells()?t.countWells:rectangle()?t.countRectangle:t.countPolygon;
+  const bad=error(),dirty=JSON.stringify(points)!==JSON.stringify(data.points);
+  const info=[label+" "+points.length+"/"+maxCount()];
+  if(!bad&&!wells()){
+    const poly=ring(),[a,b,c,d]=bbox(poly);
+    if(rectangle())info.push(fmt(c-a)+" × "+fmt(d-b)+" m");
+    info.push(fmt(area(poly))+" m²");
+  }
+  if(outside)info.push(outside+" "+t.hidden);
+  $("count").textContent=info.join(" · ");
+  $("apply").disabled=Boolean(bad);
+  $("message").textContent=issue?t[issue]:bad||(dirty?t.pending:t.current);
+  $("message").className=issue||(bad&&points.length&&![t.shortRect,t.shortPoly].includes(bad))?"error":"";
+  canvas.style.cursor=targeting?"zoom-in":mode==="add"||selected>=0?"crosshair":"pointer";
+  setCoordinates();
+  draw();
+}
+function draw(){
+  if(!data)return;
+  const size=canvas.getBoundingClientRect().width;
+  if(size<50)return;
+  const [xmin,ymin,xmax,ymax]=activeBounds();
+  const leftPad=Math.max(size<360?35:43,12+7*Math.ceil(Math.log10(Math.max(10,Math.abs(ymin),Math.abs(ymax))))+7);
+  const available=Math.max(1,size-leftPad-23),top=23;
+  const scale=Math.min(available/(xmax-xmin),610/(ymax-ymin));
+  const width=(xmax-xmin)*scale,left=leftPad+(available-width)/2;
+  const height=(ymax-ymin)*scale,total=top+height+35;
+  const ratio=Math.min(3,window.devicePixelRatio||1);
+  canvas.style.height=total+"px";
+  canvas.width=Math.round(size*ratio);
+  canvas.height=Math.round(total*ratio);
+  ctx.setTransform(canvas.width/size,0,0,canvas.height/total,0,0);
+  const X=x=>left+(x-xmin)*scale,Y=y=>top+(ymax-y)*scale;
+  view={size,left,top,scale,xmin,ymax,X,Y};
+  function rect(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
+  function line(a,b,c,d,stroke,lw=1){
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();
+  }
+  function text(msg,x,y,color="#38596d",font="11px system-ui",align="center"){
+    ctx.font=font;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillStyle=color;ctx.fillText(msg,x,y);
+  }
+  function path(poly){
+    ctx.beginPath();
+    poly.forEach(([x,y],i)=>{if(i)ctx.lineTo(X(x),Y(y));else ctx.moveTo(X(x),Y(y))});
+  }
+  rect(left,top,width,height,"#f7fafb");
+  ctx.save();ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+  const [west,south,east,north]=limits();
+  if(data.restricted){
+    const edge=Y(bbox(data.vertices)[3]),stop=Math.min(top+height,edge);
+    if(stop>top){
+      rect(left,top,width,stop-top,"#fdf1df");
+      ctx.save();ctx.beginPath();ctx.rect(left,top,width,stop-top);ctx.clip();
+      for(let i=-height;i<width;i+=11)line(left+i,top,left+i+height,top+height,"#efdfc5");
+      ctx.restore();
+      line(left,edge,left+width,edge,"#a96721",1.3);
+      const start=Math.max(top,Y(north)),lo=Math.max(left,X(west)),hi=Math.min(left+width,X(east));
+      if(stop-start>18&&hi-lo>95)text(t.closed,(lo+hi)/2,start+(stop-start)/2,"#8d5015","600 12px system-ui");
+    }
+  }
+  // The grey frame is the true 100 m (pit) or 50 m (well) setback, at every zoom.
+  ctx.beginPath();ctx.rect(left,top,width,height);
+  ctx.rect(X(west),Y(north),(east-west)*scale,(north-south)*scale);
+  ctx.fillStyle="#e1e6eb";ctx.fill("evenodd");
+  ctx.strokeStyle="#748795";ctx.lineWidth=1.2;ctx.setLineDash([5,4]);
+  ctx.strokeRect(X(west),Y(north),(east-west)*scale,(north-south)*scale);
+  ctx.restore();
+  const raw=(Math.max(Math.abs(xmin),Math.abs(xmax))>=1000?50:40)/scale,power=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].find(i=>i*power>=raw)*power;
+  const label=v=>String(+v.toFixed(3)).replace(".",data.lang==="de"?",":".");
+  for(let k=Math.ceil(xmin/step);k<=Math.floor(xmax/step);k++){
+    const v=k*step;
+    line(X(v),top,X(v),top+height,k?"#dae5ea":"#9eb7c8");
+    text(label(v),X(v),top+height+12);
+  }
+  for(let k=Math.ceil(ymin/step);k<=Math.floor(ymax/step);k++){
+    const v=k*step;
+    line(left,Y(v),left+width,Y(v),k?"#dae5ea":"#9eb7c8");
+    text(label(v),left-6,Y(v),undefined,"11px system-ui","right");
+  }
+  if(extent!=="pit"){
+    const away=(v,f)=>Math.abs(f(v/step)*step-v)*scale;
+    for(const [v,f] of [[xmin,Math.ceil],[xmax,Math.floor]]){
+      if(Number.isInteger(v)&&away(v,f)>=38)text(label(v),X(v),top+height+12);
+    }
+    for(const [v,f] of [[ymin,Math.ceil],[ymax,Math.floor]]){
+      if(Number.isInteger(v)&&away(v,f)>=15)text(label(v),left-6,Y(v),undefined,"11px system-ui","right");
+    }
+  }
+  ctx.strokeStyle="#7795a7";ctx.lineWidth=1;ctx.strokeRect(left,top,width,height);
+  text("x [m]",left+width/2,top+height+27,undefined,"600 11px system-ui");
+  text("y [m]",left-6,7,undefined,"600 11px system-ui","right");
+  const poly=ring(),invalid=poly.length>=3&&!wells()&&Boolean(error());
+  ctx.save();ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+  if(poly.length>=2){
+    path(poly);
+    if(poly.length>=3){
+      ctx.fillStyle=invalid?"#fcdfd1c9":"#cce8ebcb";ctx.fill();
+    }
+    ctx.lineJoin="round";ctx.lineWidth=1.8;ctx.strokeStyle=invalid?"#b13621":"#086975";
+    if(rectangle()||wells())ctx.closePath();
+    ctx.stroke();
+    if(!rectangle()&&!wells()&&poly.length>=3){
+      ctx.setLineDash([5,4]);
+      line(X(poly.at(-1)[0]),Y(poly.at(-1)[1]),X(poly[0][0]),Y(poly[0][1]),ctx.strokeStyle,1.8);
+      ctx.setLineDash([]);
+    }
+  }
+  if(hover&&!targeting&&!wells()&&(selected!==-1||(mode==="add"&&points.length>0&&points.length<maxCount()))){
+    const ghost=copy(points);
+    if(selected>=0)ghost[selected]=hover;
+    else ghost.push(hover);
+    const preview=ring(ghost);
+    ctx.setLineDash([4,3]);path(preview);
+    if(preview.length>2)ctx.closePath();
+    ctx.strokeStyle="#516c85";ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.restore();
+  for(let i=0;i<points.length;i++){
+    const [u,v,weight]=points[i],a=X(u),b=Y(v);
+    if(!within(points[i],activeBounds()))continue;
+    const isSelected=i===selected,bad=errorAt(points[i],i);
+    const fill=bad?"#b13621":isSelected?"#bd5718":!wells()?"#086975":weight>0?"#154d79":"#687783";
+    // At aquifer scale, compact symbols keep the pit outline visible.
+    const minRadius=scale<.7?2.5:6;
+    let r=scale<.7?Math.max(3,scale*10):size<370?9:10;
+    for(let j=0;j<points.length;j++){
+      if(j===i)continue;
+      r=Math.max(minRadius,Math.min(r,Math.hypot(u-points[j][0],v-points[j][1])*scale*.47));
+    }
+    ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=r < 6 ? 0.8 : 1.4;ctx.stroke();
+    if(isSelected){ctx.beginPath();ctx.arc(a,b,r+3,0,Math.PI*2);ctx.strokeStyle=fill;ctx.stroke()}
+    if(r>=6)text(i+1,a,b+.2,"#fff","650 "+Math.max(7,Math.round(r*1.07))+"px system-ui");
+  }
+  if(hover&&(targeting||mode==="add"||selected!==-1)){
+    const [u,v]=hover,valid=targeting||!errorAt([u,v,1],selected),a=X(u),b=Y(v);
+    const color=valid?"#136b70":"#aa341c";
+    if(targeting){
+      const [x0,y0,x1,y1]=windowAt(hover,viewSize("local"));
+      ctx.save();ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+      ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.setLineDash([4,3]);
+      ctx.strokeRect(X(x0),Y(y1),(x1-x0)*scale,(y1-y0)*scale);ctx.restore();
+    }
+    line(a-7,b,a+7,b,color,1.5);line(a,b-7,a,b+7,color,1.5);
+  }
+}
+function coords(e){
+  const r=canvas.getBoundingClientRect();
+  const x=view.xmin+(e.clientX-r.left-view.left)/view.scale;
+  const y=view.ymax-(e.clientY-r.top-view.top)/view.scale;
+  return [x,y];
+}
+function inPlot([x,y]){
+  // Browsers round click events to CSS pixels, including along the outer grid lines.
+  const [a,b,c,d]=activeBounds(),margin=1/view.scale;
+  return x>=a-margin&&x<=c+margin&&y>=b-margin&&y<=d+margin;
+}
+function nearest([x,y]){
+  let index=-1,dist=14/view.scale;
+  points.forEach(([a,b],i)=>{
+    if(!within(points[i],activeBounds()))return;
+    const d=Math.hypot(x-a,y-b);
+    if(d<dist){dist=d;index=i}
+  });
+  return index;
+}
+function record(){
+  undo.push(copy(points));
+  if(undo.length>100)undo.shift();
+}
+function finish(){selected=-1;issue="";hover=null;targeting=false;display()}
+function changeMode(id){mode=id;finish()}
+["add","move","remove"].forEach(id=>$(id).onclick=()=>changeMode(id));
+$("undo").onclick=()=>{if(undo.length){points=undo.pop();finish()}};
+$("clear").onclick=()=>{record();points=[];changeMode("add")};
+$("extent").onchange=e=>changeView(e.target.value);
+$("target").onclick=()=>{targeting=!targeting;issue="";hover=null;display()};
+$("zoom").onclick=()=>{
+  if(extent==="pit"&&previousView){
+    extent=previousView.name;bounds=previousView.bounds;previousView=null;
+    targeting=false;hover=null;issue="";display();
+  }else changeView("pit");
+};
+$("snap").onchange=()=>{hover=null;display()};
+canvas.addEventListener("pointermove",e=>{
+  if(!view)return;
+  const p=coords(e);
+  hover=inPlot(p)?p.map(snap):null;
+  setCoordinates();draw();
+});
+canvas.addEventListener("pointerleave",()=>{hover=null;setCoordinates();draw()});
+canvas.addEventListener("click",e=>{
+  if(!view)return;
+  const raw=coords(e),p=raw.map(snap);
+  issue="";hover=null;
+  if(targeting){
+    if(inPlot(raw))changeView("local",p);
+    else {issue="outside";display()}
+    return;
+  }
+  if(mode==="remove"||(mode==="move"&&selected===-1)){
+    const i=nearest(raw);
+    if(i===-1)issue="choose";
+    else if(mode==="remove"){record();points.splice(i,1)}
+    else selected=i;
+  }else{
+    if(wells())p.push(selected===-1?1:points[selected][2]);
+    const replace=rectangle()&&mode==="add"&&points.length===2;
+    if(!inPlot(raw)||!within(p,domain()))issue="outside";
+    else if(!within(p,limits()))issue="blocked";
+    else if(!replace)issue=mode==="add"&&points.length>=maxCount()?"limit":errorAt(p,selected);
+    if(!issue){
+      record();
+      if(replace)points=[p];
+      else if(selected===-1)points.push(p);
+      else points[selected]=p;
+      selected=-1;
+    }
+  }
+  display();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")finish();
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$("undo").click()}
+});
+$("apply").onclick=()=>{
+  if(error())return;
+  const token=Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+  send("setComponentValue",{value:{points:wells()?points:ring(),token,generation:data.generation},dataType:"json"});
+};
+window.addEventListener("message",e=>{
+  if(e.source!==window.parent||e.data?.type!=="streamlit:render")return;
+  const next=e.data.args;
+  const changed=next.generation!==data?.generation;
+  data=next;t=strings[data.lang]||strings.en;document.documentElement.lang=data.lang;
+  if(changed){
+    points=copy(next.points);undo=[];selected=-1;issue="";mode="add";targeting=false;hover=null;
+    resetView();
+  }
+  ["add","move","remove","undo","clear"].forEach(id=>$(id).textContent=t[id]);
+  $("apply").textContent=wells()?t.applyWells:t.applyPit;
+  $("snapLabel").textContent=t.snap;
+  for(const opt of $("snap").options)opt.textContent=opt.value.replace(".",data.lang==="de"?",":".")+" m";
+  canvas.setAttribute("aria-label",t.map);
+  display();
+});
+new ResizeObserver(()=>{
+  draw();
+  send("setFrameHeight",{height:Math.ceil($("frame").getBoundingClientRect().height)+4});
+}).observe($("frame"));
+send("componentReady",{apiVersion:1});
+</script>
+</body>
+</html>
