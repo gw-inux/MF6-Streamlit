@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Source Sans 3",Arial,sans-serif;color:#24384a}
+canvas{width:100%;display:block;cursor:crosshair;outline:1px solid #c8d3df;outline-offset:-1px}
+#status{padding:5px 9px;background:#eff5fa;font-variant-numeric:tabular-nums;min-height:31px}
+</style></head>
+<body><div id="status" role="status">Move over the map to read coordinates</div>
+<canvas aria-label="Select a point for the row and column sections" id="map"></canvas>
+<script>
+'use strict';
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+const statusLine=document.getElementById('status');
+let args={},image=null,point=null,key=null,w=600,h=400,rect={};
+const send=(type,body={})=>parent.postMessage({isStreamlitMessage:true,type,...body},'*');
+function project(p){return [rect.x+p[0]*rect.s,rect.y+(args.background.extent[3]-p[1])*rect.s];}
+function world(p){
+  const [x0,y0,cos,sin]=args.transform||[0,0,1,0];
+  return [x0+p[0]*cos-p[1]*sin,y0+p[0]*sin+p[1]*cos];
+}
+function label(p,places=3){
+  const [x,y]=world(p);
+  return 'X = '+x.toFixed(places)+'   ·   Y = '+y.toFixed(places)+' '+(args.unit||'');
+}
+function readout(){
+  statusLine.textContent='Point '+args.active+'   ·   '+(point?label(point):'Click to place');
+}
+function axes(){
+  const [,dx,,dy]=args.background.extent,[,,,sin]=args.transform||[0,0,1,0];
+  ctx.fillStyle='#34495e';ctx.font='12px Arial,sans-serif';ctx.strokeStyle='#92a6b8';ctx.lineWidth=1;
+  ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);
+  if(Math.abs(sin)>1e-8){
+    // For a rotated grid each map edge changes both projected coordinates.
+    // Label corners as pairs instead of suggesting independent global axes.
+    const corners=[[0,dy],[dx,dy],[0,0],[dx,0]];
+    const half=w/2-9;
+    for(const [x,y] of corners){
+      ctx.textAlign=x===0?'left':'right';
+      ctx.fillText(label([x,y],1),x===0?5:w-5,y===0?h-8:15,half);
+    }
+    return;
+  }
+  ctx.textAlign='center';
+  const nx=Math.max(1,Math.min(7,Math.floor(rect.w/104)));
+  const ny=Math.max(1,Math.min(7,Math.floor(rect.h/64)));
+  const decimals=(span,n)=>Math.max(0,Math.min(5,1-Math.floor(Math.log10(span/n))));
+  for(let i=0;i<=nx;i++){
+    const x=i*dx/nx,[u,v]=project([x,0]);
+    ctx.fillText(world([x,0])[0].toFixed(decimals(dx,nx)),u,v+16,Math.min(92,rect.w/nx-2));
+    ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u,v+4);ctx.stroke();
+  }
+  ctx.fillText('X  ['+(args.unit||'model length')+']',rect.x+rect.w/2,rect.y+rect.h+35);
+  ctx.textAlign='right';
+  for(let i=0;i<=ny;i++){
+    const y=i*dy/ny,[u,v]=project([0,y]);
+    ctx.fillText(world([0,y])[1].toFixed(decimals(dy,ny)),u-7,v+4,rect.x-10);
+    ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u-4,v);ctx.stroke();
+  }
+  ctx.fillText('Y  ['+(args.unit||'model length')+']',rect.x-6,rect.y-13);
+}
+function draw(){
+  if(!args.background)return;
+  ctx.clearRect(0,0,w,h);
+  if(image&&image.complete&&image.naturalWidth)ctx.drawImage(image,rect.x,rect.y,rect.w,rect.h);
+  axes();
+  for(const marker of args.markers){
+    const first=marker.name==='A';
+    const [x,y]=project(marker.centre);
+    ctx.strokeStyle=first?'#b83144':'#7b449a';ctx.lineWidth=1.5;ctx.setLineDash(first?[6,4]:[8,3,2,3]);
+    ctx.beginPath();ctx.moveTo(rect.x,y);ctx.lineTo(rect.x+rect.w,y);ctx.stroke();
+    ctx.strokeStyle=first?'#326d53':'#205b99';ctx.setLineDash(first?[2,3]:[]);
+    ctx.beginPath();ctx.moveTo(x,rect.y);ctx.lineTo(x,rect.y+rect.h);ctx.stroke();
+    ctx.setLineDash([]);
+    const [u,v]=project(marker.point);
+    ctx.beginPath();ctx.arc(u,v,8.5,0,Math.PI*2);
+    ctx.fillStyle=marker.name===args.active?'#ffd05a':'#ffffff';ctx.fill();
+    ctx.strokeStyle='#24384a';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.textAlign='center';ctx.fillStyle='#24384a';ctx.font='bold 11px Arial';ctx.fillText(marker.name,u,v+4);
+  }
+  readout();
+}
+function resize(){
+  if(!args.background)return;
+  const [,dx,,dy]=args.background.extent;
+  const rotated=Math.abs((args.transform||[])[3]||0)>1e-8;
+  const left=rotated?8:80,right=rotated?8:44,top=28,bottom=rotated?25:44;
+  w=Math.max(200,canvas.getBoundingClientRect().width);
+  h=Math.max(190,Math.min(670,(w-left-right)*dy/dx+top+bottom));
+  const scale=Math.min((w-left-right)/dx,(h-top-bottom)/dy);
+  rect={x:left+(w-left-right-dx*scale)/2,y:top+(h-top-bottom-dy*scale)/2,w:dx*scale,h:dy*scale,s:scale};
+  canvas.style.height=h+'px';
+  const d=devicePixelRatio||1;
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+  ctx.setTransform(d,0,0,d,0,0);draw();
+  send('streamlit:setFrameHeight',{height:document.body.scrollHeight+5});
+}
+function local(e){
+  if(!args.background)return null;
+  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(x<rect.x||x>rect.x+rect.w||y<rect.y||y>rect.y+rect.h)return null;
+  const a=args.background.extent;
+  return [Math.min(a[1],(x-rect.x)/rect.s),Math.max(0,a[3]-(y-rect.y)/rect.s)];
+}
+canvas.onpointermove=e=>{const p=local(e);if(p)statusLine.textContent='Pointer   ·   '+label(p);else readout();};
+canvas.onpointerleave=readout;
+canvas.onclick=e=>{
+  const p=local(e);if(!p)return;
+  point=p;
+  const marker={name:args.active,point,centre:point};
+  args.markers=args.markers.filter(m=>m.name!==args.active).concat(marker);
+  draw();
+  send('streamlit:setComponentValue',{value:{point,model_key:key},dataType:'json'});
+};
+window.addEventListener('message',e=>{
+  if(e.source!==parent||e.data?.type!=='streamlit:render')return;
+  const next=e.data.args,old=args.background?.image;
+  args=next;
+  key=args.model_key;
+  point=args.markers.find(m=>m.name===args.active)?.point||null;
+  if(old!==args.background.image){image=new Image();image.onload=draw;image.src=args.background.image;}
+  resize();
+});
+new ResizeObserver(resize).observe(canvas);
+send('streamlit:componentReady',{apiVersion:1});
+</script></body></html>

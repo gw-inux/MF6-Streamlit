@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;overflow:hidden}iframe{display:block;width:100%;border:0}</style></head>
+<body><iframe id="viewer" title="MODPATH animation and camera controls" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>
+<script>
+// Contents: Streamlit message bridge; preserve live viewer on camera-only reruns.
+'use strict';
+const viewer=document.getElementById('viewer');let token=null;
+const send=(type,body={})=>window.parent.postMessage({isStreamlitMessage:true,type,...body},'*');
+window.addEventListener('message',event=>{
+ if(event.source===window.parent&&event.data?.type==='streamlit:render'){
+  const args=event.data.args;
+  if(args.content_key!==token){token=args.content_key;viewer.style.height=args.height+'px';viewer.srcdoc=args.html;send('streamlit:setFrameHeight',{height:args.height});}
+  else if(args.settings)viewer.contentWindow.postMessage({type:'particle:settings',settings:args.settings},'*');
+ }
+ if(event.source===viewer.contentWindow&&event.data?.type==='particle:view')
+  send('streamlit:setComponentValue',{value:event.data.view,dataType:'json'});
+ if(event.source===viewer.contentWindow&&event.data?.type==='particle:height'){
+  const h=Number(event.data.height);if(Number.isFinite(h)&&h>=200&&h<=6000){viewer.style.height=Math.ceil(h)+'px';send('streamlit:setFrameHeight',{height:Math.ceil(h)});}
+ }
+});
+send('streamlit:componentReady',{apiVersion:1});
+</script></body></html>

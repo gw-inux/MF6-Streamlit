@@ -1,0 +1,17 @@
+flopy==3.10.0
+streamlit==1.67.0
+numpy>=1.26,<3
+pandas>=2.2,<3
+matplotlib>=3.8,<4
+
+pyshp==2.3.1
+shapely==2.1.2
+pyproj==3.7.2
+
+# Bundled FFmpeg for optional GIF/MP4 export; a system FFmpeg is also supported.
+imageio-ffmpeg==0.8.2
+pypdfium2==5.15.2
+
+# Calibration journal and bounded least squares
+PyYAML>=6.0.2,<7
+scipy>=1.12,<2

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MODFLOW processing lab · particle animation</title>
+<style>
+:root{font:15px "DejaVu Sans",Arial,sans-serif;color:#24384a;background:#f5f8fb}*{box-sizing:border-box}body{margin:0}main{width:100%;margin:auto;padding:14px}h1{font-size:21px;font-weight:400;margin:0 0 8px;overflow-wrap:anywhere}.sub,small{color:#546c7e}.bar,.panel,.stats,.foot{background:white;border:1px solid #d5e0e9;border-radius:10px;padding:14px;margin:12px 0}.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}button,select{font:inherit;border:1px solid #adc1d1;background:white;color:#24384a;border-radius:6px;padding:8px 12px}button{cursor:pointer}button.primary{background:#225e85;color:white}input[type=range]{accent-color:#225e85;vertical-align:middle}#scrub{flex:1;min-width:120px}#clock{font-variant-numeric:tabular-nums;font-weight:400;grid-column:1/-1;grid-row:2;min-height:1.4em}#playback{display:grid;grid-template-columns:auto auto minmax(120px,1fr) auto}#sceneViewport{max-height:1100px;overflow:auto}#scrub{width:100%;margin:0}.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}.views.stacked{grid-template-columns:1fr}.panel{padding:0;overflow:hidden;min-width:0;margin:0}.panel h2{font-size:17px;margin:16px 18px 0;font-weight:400}canvas{width:100%;height:420px;display:block;touch-action:none}.stats{display:flex;gap:24px;flex-wrap:wrap}.legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.foot{line-height:1.55;font-size:13px}label{white-space:nowrap}output{display:inline-block;min-width:42px;font-variant-numeric:tabular-nums}[hidden]{display:none!important}@media(max-width:720px){main{padding:8px}.views{grid-template-columns:1fr}.bar{gap:10px;padding:10px}#playback{grid-template-columns:auto auto 1fr}#scrub{grid-column:1/-1;grid-row:2}#clock{grid-row:3}h1{font-size:20px}}
+.legend b{font-weight:400}.keyline{display:inline-block;width:25px;border-top:2px solid #647887;margin-right:7px;vertical-align:middle}.keygradient{display:inline-block;width:48px;height:11px;background:linear-gradient(to right,#fff,#c3dff3);border:1px solid #cbd4dc;margin-right:7px;vertical-align:middle}.keylayer{border-top:1px dashed #8194a3}</style></head><body><main>
+<h1 id="title"></h1><p class="sub" id="subtitle"></p>
+<div class="bar" id="playback"><button id="play" class="primary">Play</button><button id="reset">Reset</button><input id="scrub" aria-label="Tracking time" type="range" min="0" value="0" step="1"><span id="clock"></span><label>Speed <select id="speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="5">5×</option></select></label></div>
+<div class="bar" id="rotation">
+<label>Rotate (azimuth) <input id="yaw" aria-label="Rotate 3D view" type="range" min="-180" max="180" value="-63"><output id="yawValue"></output></label>
+<label>Elevation <input id="elevation" aria-label="View elevation" type="range" min="5" max="85" value="23"><output id="elevationValue"></output></label>
+<small>Drag the 3D view to rotate and tilt. These controls redraw immediately.</small>
+</div>
+<details class="foot" id="displaySettings" open><summary>Display settings</summary>
+<div class="bar"><label><input id="fullpaths" type="checkbox"> Full paths · grey</label><label>Coloured tail duration <input id="tailDuration" type="number" min="0.000000000001" step="any" style="width:110px"><span id="tailUnit"></span></label></div>
+<div class="bar"><label>Layout <select id="layout"><option>Side by side</option><option>Stacked</option></select></label><label>Vertical exaggeration <select id="ve"></select></label><label>Particle dot size <select id="dotSize"><option>Small</option><option>Medium</option><option>Large</option></select></label></div>
+<div class="bar" id="layers"><label><input id="trails" type="checkbox" checked> Recent trails</label><label><input id="headmap" type="checkbox" checked> Head fill</label><label><input id="contourmap" type="checkbox" checked> Head contours</label><label><input id="boundarymap" type="checkbox" checked> Boundary cells</label><label><input id="volumes" type="checkbox"> 3D boundary cell volumes</label><label><input id="releasemap" type="checkbox" checked> Release areas</label><label><input id="layerframes" type="checkbox"> Layer outlines</label><label title="Reverse the saved frames without changing the MODPATH calculation"><input id="reverse" type="checkbox"> Reverse playback · toward release for backward runs</label></div></details>
+<div class="views" id="views"><section class="panel"><h2 id="title3d">3D view</h2><div id="sceneViewport"><canvas id="scene" aria-label="Three-dimensional view of computed particle positions"></canvas></div></section><section class="panel"><h2 id="titlePlan">Plan view</h2><canvas id="planScene" aria-label="Plan view of computed particle positions"></canvas></section></div>
+<div class="stats" id="stats"><span id="moving"></span><span id="ended"></span><span id="modeltime"></span></div>
+<div class="legend" id="trailLegend"><span><i class="keyline" style="border-top:1px solid #8c939a"></i>Particle history</span></div>
+<div class="legend" id="fullPathLegend"><span><i class="keyline" style="border-top:1px solid #8c939a"></i>Full particle paths</span></div>
+<p class="sub" id="backgroundNote" hidden></p><div class="legend" id="headLegend"><span id="headFillLegend"><i class="keygradient"></i><span id="headFillText"></span></span><span id="headContourLegend"><i class="keyline"></i><span id="headContourText"></span></span><span id="releaseLegend"><i class="keygradient" style="background:#7b858f28;border:1px solid #7b858f"></i>Particle release areas</span><span id="layerOutlineLegend"><i class="keyline keylayer"></i>Layer outlines · model top and layer bottoms</span></div><div class="legend" id="boundaryLegend"></div><div class="legend" id="legend"><b>Release objects:</b></div><div class="foot" id="note" hidden></div>
+</main><script>
+// Contents: 1. Data and controls; 2. Projections and background layers;
+// 3. Saved particle frames; 4. Responsive size and live interaction.
+'use strict';
+const D=__PARTICLE_DATA__;
+const $=id=>document.getElementById(id),canvas=$('scene'),plan=$('planScene');
+const ctx=canvas.getContext('2d'),planCtx=plan.getContext('2d'),V=D.view||{},B=D.background||{},textures={};
+const boundaryEntries=[];
+const playback=D.playback_times||D.times.map((_,i)=>i*.08),clockFactor=D.clock_factor||1,clockUnit=D.clock_unit||D.time_unit;
+const font='"DejaVu Sans",Arial,sans-serif';
+let frame=V.reverse?D.times.length-1:0,playing=false,last=0,accum=0,drag=null,views={},backgroundCache=null,volumeShapes=null,viewTimer;
+const fmt=v=>Math.abs(v)>0&&(Math.abs(v)<.001||Math.abs(v)>=1e7)?v.toExponential(3):v.toLocaleString('en-US',{maximumFractionDigits:3});
+$('yaw').value=V.azimuth===undefined?-63:V.azimuth;$('elevation').value=V.elevation===undefined?23:V.elevation;
+for(const value of D.exaggerations){const opt=document.createElement('option');opt.value=value;opt.textContent=value+'×';$('ve').append(opt);}
+// Preserve older custom values when opening a saved viewer; new controls use presets.
+if(!D.exaggerations.includes(V.exaggeration)&&V.exaggeration!==undefined){const opt=document.createElement('option');opt.value=V.exaggeration;opt.textContent=V.exaggeration+'×';$('ve').append(opt);}
+$('ve').value=V.exaggeration===undefined?6:V.exaggeration;$('layout').value=V.layout||'Side by side';
+if(V.trails===false)$('trails').checked=false;
+$('dotSize').value=V.particle_size||'Medium';$('layerframes').checked=!!V.show_layers;
+$('displaySettings').hidden=!!D.embedded;
+$('fullpaths').checked=!!V.full_paths;$('fullpaths').disabled=!D.full_path_geometry;
+$('tailDuration').value=V.tail_duration||D.automatic_tail||Math.max(1e-12,(D.times.at(-1)-D.times[0])*.15);$('tailUnit').textContent=' '+D.time_unit;
+$('releasemap').checked=V.show_releases!==false;$('releasemap').disabled=!(D.release_surfaces||[]).length;
+$('reverse').checked=!!V.reverse;$('volumes').checked=!!V.boundary_3d;$('volumes').disabled=!(B.volumes||[]).length;
+for(const [key,id] of [['heads','headmap'],['boundaries','boundarymap']]){
+ const available=!!B[key]||(key==='boundaries'&&!!(B.volumes||[]).length);
+ $(id).disabled=!available;$(id).checked=available&&V[key==='heads'?'show_heads':'show_boundaries']!==false;
+ if(B[key]){const img=new Image();textures[key]=img;img.onload=()=>{backgroundCache=null;draw();};img.src=B[key];}
+}
+$('contourmap').disabled=!(B.contours||[]).length;$('contourmap').checked=!!(B.contours||[]).length&&V.show_contours!==false;
+if(B.underlay){const img=new Image();textures.underlay=img;img.onload=()=>{backgroundCache=null;draw();};img.src=B.underlay;}
+const curves=D.full_path_geometry||D.ends.map((end,i)=>{
+ const points=[];D.times.forEach((time,f)=>{const p=D.positions[f][i];if(p[0]!==null&&time<=end)points.push([time,...p]);});
+ points.push([end,...D.endxyz[i]]);return points.sort((a,b)=>a[0]-b[0]);
+});
+// Frames are prepared on the server (native or labelled pathline interpolation); clip trail ends only here.
+function clipTail(curve,low,high){
+ if(curve.length<2||high<curve[0][0]||low>curve.at(-1)[0])return [];
+ low=Math.max(low,curve[0][0]);high=Math.min(high,curve.at(-1)[0]);if(high<=low)return [];
+ function search(value,right){let a=0,b=curve.length;while(a<b){const m=(a+b)>>1;if(curve[m][0]<value||(right&&curve[m][0]===value))a=m+1;else b=m;}return a;}
+ const a=search(low,false),b=search(high,true),out=[];
+ const cut=(i,t)=>curve[i].slice(1).map((v,j)=>v+(curve[i+1][j+1]-v)*(t-curve[i][0])/(curve[i+1][0]-curve[i][0]));
+ if(a>0&&a<curve.length&&curve[a][0]>low)out.push(cut(a-1,low));
+ for(let i=a;i<b;i++)out.push(curve[i].slice(1));
+ if(b>0&&b<curve.length&&curve[b-1][0]<high)out.push(cut(b-1,high));
+ return out;
+}
+
+for(const entry of B.legend||[]){const span=document.createElement('span'),dot=document.createElement('i');dot.className='dot';dot.style.background=entry.color;span.append(dot,document.createTextNode(entry.label+' cells'));$('boundaryLegend').append(span);boundaryEntries.push({span,entry});}
+$('title').textContent=D.title;
+$('subtitle').textContent=D.preview?'Adjust the camera now; Build / refresh animation loads the computed positions.':`MODPATH 7 · ${D.direction} tracking · ${D.displayed} of ${D.total} particles displayed${D.position_mode==='pathline_interpolated'?' · pathline interpolation (display only)':''}`;
+
+$('scrub').max=D.times.length-1;
+for(const id of ['playback','layers','stats','legend'])$(id).hidden=!!D.preview;
+D.labels.forEach((text,i)=>{const span=document.createElement('span'),dot=document.createElement('i');dot.className='dot';dot.style.background=D.colors[i];span.append(dot,document.createTextNode(text));$('legend').append(span);});
+function line(c,points,color,lw=1){if(points.length<2)return;c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=lw;c.stroke();}
+function label(c,t,p,color='#546c7e',size=14,align='left'){c.fillStyle=color;c.font=`${size}px ${font}`;c.textAlign=align;c.fillText(t,...p);c.textAlign='left';}
+function cameraFit(w){
+ const [xmin,xmax,ymin,ymax,zmin,zmax]=D.bounds,dx=Math.max(xmax-xmin,1e-12),dy=Math.max(ymax-ymin,1e-12),dz=Math.max(zmax-zmin,1e-12);
+ const yaw=+$('yaw').value*Math.PI/180,elev=+$('elevation').value*Math.PI/180,ve=+$('ve').value;
+ const baseHeight=Math.max(340,Math.min(760,w*.70)),horizontal=dx*Math.abs(Math.sin(yaw))+dy*Math.abs(Math.cos(yaw)),depth=dx*Math.abs(Math.cos(yaw))+dy*Math.abs(Math.sin(yaw));
+ // Fit the unexaggerated geometry once. Height grows; horizontal scale stays fixed.
+ const scale=Math.min((w-105)/horizontal,(baseHeight-105)/(depth*Math.sin(elev)+dz*Math.cos(elev)));
+ return {scale,height:Math.max(baseHeight,105+scale*(depth*Math.sin(elev)+dz*ve*Math.cos(elev)))};
+}
+function projections(){
+ const [xmin,xmax,ymin,ymax,zmin,zmax]=D.bounds,dx=Math.max(xmax-xmin,1e-12),dy=Math.max(ymax-ymin,1e-12),dz=Math.max(zmax-zmin,1e-12);
+ const a=views.scene,b=views.planScene,yaw=+$('yaw').value*Math.PI/180,elev=+$('elevation').value*Math.PI/180,ve=+$('ve').value,co=Math.cos(yaw),si=Math.sin(yaw);
+ const scale=cameraFit(a.w).scale;
+ function p3(p){const x=p[0]-(xmin+xmax)/2,y=p[1]-(ymin+ymax)/2,z=(p[2]-(zmin+zmax)/2)*ve;return [a.w*.5+(-x*si+y*co)*scale,a.h*.5+((x*co+y*si)*Math.sin(elev)-z*Math.cos(elev))*scale];}
+ const s2=Math.min((b.w-110)/dx,(b.h-105)/dy),rx=68+(b.w-110-dx*s2)/2,ry=24+(b.h-105-dy*s2)/2;
+ function p2(p){return [rx+(p[0]-xmin)*s2,ry+(ymax-p[1])*s2];}
+ return {p3,p2,rx,ry,s2,dx,dy,xmin,xmax,ymin,ymax,zmin,zmax};
+}
+function backgrounds(P){
+ const {p3,p2,rx,ry,s2,dx,dy,xmin,xmax,ymin,ymax,zmin,zmax}=P;
+ for(const [key,id] of [['underlay',null],['heads','headmap'],['boundaries','boundarymap']]){
+  const img=textures[key];if((id&&!$(id).checked)||!img||!img.complete||!img.naturalWidth)continue;
+  planCtx.drawImage(img,rx,ry,dx*s2,dy*s2);
+  const p=p3([xmin,ymax,zmin]),q=p3([xmax,ymax,zmin]),r=p3([xmin,ymin,zmin]);
+  ctx.save();ctx.transform((q[0]-p[0])/img.width,(q[1]-p[1])/img.width,(r[0]-p[0])/img.height,(r[1]-p[1])/img.height,p[0],p[1]);ctx.drawImage(img,0,0);ctx.restore();
+ }
+ if($('boundarymap').checked&&$('volumes').checked){
+  if(!volumeShapes){volumeShapes=[];for(const item of B.volumes||[])for(const [x0,x1,y0,y1,z0,z1] of item.boxes){
+   const faces=[[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]];
+   for(const points of faces)volumeShapes.push({points,color:item.color,centre:points[0].map((_,i)=>points.reduce((s,p)=>s+p[i],0)/4)});
+  }}
+  const az=+$('yaw').value*Math.PI/180,el=+$('elevation').value*Math.PI/180;
+  const depth=p=>(p[0]*Math.cos(az)+p[1]*Math.sin(az))*Math.cos(el)+p[2]*+$('ve').value*Math.sin(el);
+  for(const face of [...volumeShapes].sort((a,b)=>depth(a.centre)-depth(b.centre))){const points=face.points.map(p3);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=face.color+'1f';ctx.fill();ctx.strokeStyle=face.color+'55';ctx.lineWidth=.5;ctx.stroke();}
+ }
+ if($('contourmap').checked){
+  const labels=new Map();
+  for(const item of B.contours||[]){const points=item.points.map(p2);line(planCtx,points,'#647887cc',1.1);line(ctx,item.points.map(p=>p3([p[0],p[1],zmin])),'#64788788',.8);
+   let length=0;for(let i=1;i<points.length;i++)length+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
+   if(!labels.has(item.level)||length>labels.get(item.level).length)labels.set(item.level,{length,points,text:item.label});
+  }
+  planCtx.save();planCtx.beginPath();planCtx.rect(rx,ry,dx*s2,dy*s2);planCtx.clip();
+  let index=0;
+  for(const entry of labels.values()){if(entry.length<45)continue;const fraction=[.32,.56,.72,.44][index++%4],p=entry.points[Math.floor((entry.points.length-1)*fraction)];const align=p[0]>rx+dx*s2-30?'right':p[0]<rx+30?'left':'center';planCtx.font=`14px ${font}`;planCtx.textAlign=align;planCtx.lineWidth=3;planCtx.strokeStyle='white';planCtx.strokeText(entry.text,...p);label(planCtx,entry.text,p,'#4b6273',14,align);}
+  planCtx.restore();
+ }
+ if($('releasemap').checked){
+  const seenPlan=new Set();
+  for(const item of D.release_surfaces||[]){
+   for(const [c,project,visible] of [[ctx,p3,true],[planCtx,p2,item.on_map!==false]]){
+    if(!visible)continue;const footprint=item.plan_points||item.points.map(p=>p.slice(0,2));if(c===planCtx){const key=JSON.stringify(footprint);if(seenPlan.has(key))continue;seenPlan.add(key);}const points=(c===planCtx?footprint:item.points).map(project);c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle='#7b858f28';c.fill();c.strokeStyle='#7b858f99';c.lineWidth=.65;c.stroke();
+   }
+  }
+ }
+ // Model-top grid belongs exclusively to the 3D canvas.
+ for(const points of D.top_grid_lines||[])line(ctx,points.map(p3),'#a0a8b170',.55);
+ if($('layerframes').checked){ctx.save();ctx.setLineDash([5,4]);for(const item of D.layer_lines||[])line(ctx,item.points.map(p3),'#8194a3aa',.8);ctx.restore();}
+ if($('fullpaths').checked&&D.full_path_geometry){for(const curve of curves){const points=curve.map(p=>p.slice(1));line(ctx,points.map(p3),'#8c939aaa',.5);line(planCtx,points.map(p2),'#8c939aaa',.5);}}
+ for(const z of [zmin,zmax])line(ctx,[[xmin,ymin,z],[xmax,ymin,z],[xmax,ymax,z],[xmin,ymax,z],[xmin,ymin,z]].map(p3),'#aebfce',1.2);
+ for(const [x,y] of [[xmin,ymin],[xmax,ymin],[xmin,ymax],[xmax,ymax]])line(ctx,[[x,y,zmin],[x,y,zmax]].map(p3),'#c3d0db');
+ line(planCtx,[[xmin,ymin],[xmax,ymin],[xmax,ymax],[xmin,ymax],[xmin,ymin]].map(p2),'#afc2d0');
+ const front=[p3([xmax,ymin,zmin]),p3([xmax,ymax,zmin])].sort((a,b)=>b[1]-a[1])[0];
+ label(ctx,`x = ${fmt(xmax)} ${D.length_unit}`,[Math.max(8,Math.min(views.scene.w-150,front[0]-25)),front[1]+24]);
+ const top=p3([xmin,ymin,zmax]);label(ctx,`z = ${fmt(zmax)} ${D.length_unit}`,[Math.max(8,Math.min(views.scene.w-150,top[0])),Math.max(18,top[1]-10)]);
+ for(let t=0;t<=4;t++){let fraction=t/4;const x=rx+dx*s2*fraction,y=ry+dy*s2*(1-fraction);
+  label(planCtx,fmt(xmin+dx*fraction),[x,ry+dy*s2+24],'#546c7e',14,'center');
+  label(planCtx,fmt(ymin+dy*fraction),[rx-12,y+5],'#546c7e',14,'right');
+ }
+ label(planCtx,`x [${D.length_unit}]`,[rx+dx*s2/2,ry+dy*s2+47],'#24384a',15,'center');
+ planCtx.save();planCtx.translate(18,ry+dy*s2/2);planCtx.rotate(-Math.PI/2);label(planCtx,`y [${D.length_unit}]`,[0,0],'#24384a',15,'center');planCtx.restore();
+}
+function updateLegends(){
+ $('fullPathLegend').hidden=!$('fullpaths').checked||!D.full_path_geometry;
+ $('releaseLegend').hidden=!$('releasemap').checked||!(D.release_surfaces||[]).length;
+ $('headFillLegend').hidden=!$('headmap').checked||!B.heads;
+ $('headContourLegend').hidden=!$('contourmap').checked||!(B.contours||[]).length;
+ $('layerOutlineLegend').hidden=!$('layerframes').checked||!(D.layer_lines||[]).length;
+ $('headFillText').textContent='Hydraulic head fill'+(B.head_range?' · '+B.head_range.map(fmt).join(' – ')+' '+D.length_unit:'');
+ $('headContourText').textContent='Hydraulic head contours ['+D.length_unit+']';
+ for(const {span,entry} of boundaryEntries)span.hidden=!$('boundarymap').checked||!(entry.on_map!==false||$('volumes').checked);
+}
+function draw(){
+ if(!views.scene||!views.planScene)return;
+ for(const [c,id] of [[ctx,'scene'],[planCtx,'planScene']]){c.clearRect(0,0,views[id].w,views[id].h);c.fillStyle='#fff';c.fillRect(0,0,views[id].w,views[id].h);}
+ const P=projections();
+ const cacheKey=JSON.stringify([views,$('yaw').value,$('elevation').value,$('ve').value,...['headmap','contourmap','boundarymap','volumes','layerframes','releasemap','fullpaths'].map(id=>$(id).checked)]);
+ if(!backgroundCache||backgroundCache.key!==cacheKey){
+  backgrounds(P);backgroundCache={key:cacheKey};
+  for(const [element,id] of [[canvas,'scene'],[plan,'planScene']]){const copy=document.createElement('canvas');copy.width=element.width;copy.height=element.height;copy.getContext('2d').drawImage(element,0,0);backgroundCache[id]=copy;}
+ }else{ctx.drawImage(backgroundCache.scene,0,0,views.scene.w,views.scene.h);planCtx.drawImage(backgroundCache.planScene,0,0,views.planScene.w,views.planScene.h);}
+ updateLegends();
+ $('title3d').textContent=`3D view · vertical exaggeration ×${$('ve').value}`;
+ $('titlePlan').textContent='Plan view'+(B.layer?` · layer ${B.layer} background`:'');
+ $('yawValue').textContent=$('yaw').value+'°';$('elevationValue').textContent=$('elevation').value+'°';
+ const reversed=$('reverse').checked,duration=Math.max(1e-12,+$('tailDuration').value||D.automatic_tail||1),time=D.times[frame],low=reversed?time:time-duration,high=reversed?time+duration:time;
+ for(const curve of curves){const history=clipTail(curve,reversed?time:curve[0][0],reversed?curve.at(-1)[0]:time);line(ctx,history.map(P.p3),'#8c939aaa',.5);line(planCtx,history.map(P.p2),'#8c939aaa',.5);}
+ if($('trails').checked){for(let i=0;i<D.groups.length;i++){const trail=clipTail(curves[i],low,high);if(reversed)trail.reverse();const color=D.colors[D.groups[i]];line(ctx,trail.map(P.p3),color+'dd',1.9);line(planCtx,trail.map(P.p2),color+'dd',1.8);}}
+ let active=0,ended=0;const radius=({Small:1.5,Medium:3,Large:5})[$('dotSize').value]||3;
+ for(let i=0;i<D.groups.length;i++){const p=D.positions[frame][i];if(p[0]!==null){active++;for(const [c,project,r] of [[ctx,P.p3,radius],[planCtx,P.p2,radius]]){const s=project(p);c.beginPath();c.arc(...s,r,0,Math.PI*2);c.fillStyle=D.colors[D.groups[i]];c.fill();}}else if(D.ends[i]<=D.times[frame])ended++;}
+ $('clock').textContent=`Tracking time: ${fmt(D.times[frame]*clockFactor)} ${clockUnit}`;
+ $('moving').textContent=`Visible particles: ${active}`;$('ended').textContent=reversed?`Not yet visible in reverse playback: ${D.groups.length-active}`:`Ended by this frame: ${ended}`;$('modeltime').textContent=`Model time: ${fmt(D.calendar[frame]*clockFactor)} ${clockUnit}`;$('scrub').value=frame;
+ if(B.head_range&&($('headmap').checked||$('contourmap').checked))$('titlePlan').textContent+=` · head ${B.head_range.map(fmt).join(' – ')} ${D.length_unit}`;
+}
+function resize(){
+ $('views').classList.toggle('stacked',$('layout').value==='Stacked');
+ const [xmin,xmax,ymin,ymax]=D.bounds,ratio=(ymax-ymin)/Math.max(xmax-xmin,1e-12);
+ for(const [el,c,id] of [[canvas,ctx,'scene'],[plan,planCtx,'planScene']]){
+  const w=Math.max(240,el.getBoundingClientRect().width),h=id==='scene'?cameraFit(w).height:Math.max(300,Math.min(1100,(w-110)*ratio+105));
+  el.style.height=h+'px';const density=Math.min(window.devicePixelRatio||1,Math.sqrt(8000000/(w*h)),8192/h);el.width=Math.max(1,Math.round(w*density));el.height=Math.max(1,Math.round(h*density));c.setTransform(density,0,0,density,0,0);views[id]={w,h};
+ }
+ draw();
+}
+function pause(){playing=false;$('play').textContent='Play';}
+function sendView(){
+ const selected=(id,name)=>$(id).disabled?V[name]!==false:$(id).checked;
+ const view={exaggeration:+$('ve').value,azimuth:+$('yaw').value,elevation:+$('elevation').value,layout:$('layout').value,trails:$('trails').checked,reverse:$('reverse').checked,boundary_3d:$('volumes').checked,show_heads:selected('headmap','show_heads'),show_contours:selected('contourmap','show_contours'),show_boundaries:selected('boundarymap','show_boundaries'),show_layers:$('layerframes').checked,show_releases:$('releasemap').checked,particle_size:$('dotSize').value};
+ view.full_paths=$('fullpaths').checked;view.tail_duration=+$('tailDuration').value;
+ if(window.parent&&window.parent!==window)window.parent.postMessage({type:'particle:view',view},'*');
+}
+function queueView(){clearTimeout(viewTimer);viewTimer=setTimeout(sendView,180);}
+function commitView(){clearTimeout(viewTimer);sendView();}
+$('play').onclick=()=>{if(playing)pause();else{if(frame===($('reverse').checked?0:D.times.length-1))frame=$('reverse').checked?D.times.length-1:0;playing=true;last=0;accum=playback[frame]*1000;$('play').textContent='Pause';draw();}};
+$('reset').onclick=()=>{pause();frame=$('reverse').checked?D.times.length-1:0;draw();};$('scrub').oninput=()=>{pause();frame=+$('scrub').value;draw();};
+for(const id of ['yaw','elevation','ve','trails','headmap','contourmap','boundarymap','volumes','layerframes','releasemap','dotSize','fullpaths','tailDuration']){$(id).oninput=()=>{if(['yaw','elevation','ve'].includes(id))resize();else draw();queueView();};$(id).onchange=commitView;}
+$('reverse').oninput=()=>{pause();frame=$('reverse').checked?D.times.length-1:0;draw();commitView();};
+$('layout').onchange=()=>{resize();commitView();};
+canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw:+$('yaw').value,elevation:+$('elevation').value};canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(drag){$('yaw').value=Math.max(-180,Math.min(180,drag.yaw+(e.clientX-drag.x)/3));$('elevation').value=Math.max(5,Math.min(85,drag.elevation+(e.clientY-drag.y)/3));resize();}};
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;commitView();};
+// Accumulate monotonic screen time. Nonuniform physical sampling stays independent
+// of refresh rate, speed controls and camera messages; the slider never seeks back.
+function tick(ms){
+ if(playing){
+  if(!last)last=ms;
+  const reversed=$('reverse').checked,sign=reversed?-1:1;
+  accum=Math.max(0,Math.min(playback.at(-1)*1000,accum+sign*Math.max(0,ms-last)*+$('speed').value));last=Math.max(last,ms);
+  const seconds=accum/1000;let lo=0,hi=playback.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(reversed?playback[mid]<seconds:playback[mid]<=seconds)lo=mid+1;else hi=mid;}
+  const next=Math.max(0,Math.min(playback.length-1,reversed?lo:lo-1));
+  if(next!==frame){frame=reversed?Math.min(frame,next):Math.max(frame,next);draw();}
+  if(accum===(reversed?0:playback.at(-1)*1000))pause();
+ }else last=0;
+ requestAnimationFrame(tick);
+}
+window.addEventListener('message',event=>{
+ if(event.source!==window.parent||event.data?.type!=='particle:settings')return;
+ const settings=event.data.settings||{},wasReverse=$('reverse').checked;
+ if(D.exaggerations.includes(settings.exaggeration))$('ve').value=settings.exaggeration;
+ if(['Side by side','Stacked'].includes(settings.layout))$('layout').value=settings.layout;
+ if(['Small','Medium','Large'].includes(settings.particle_size))$('dotSize').value=settings.particle_size;
+ if(Number.isFinite(settings.tail_duration)&&settings.tail_duration>0)$('tailDuration').value=settings.tail_duration;
+ if(typeof settings.full_paths==='boolean')$('fullpaths').checked=settings.full_paths&&!!D.full_path_geometry;
+ for(const [name,id] of [['trails','trails'],['reverse','reverse'],['boundary_3d','volumes'],['show_layers','layerframes'],['show_releases','releasemap'],['show_heads','headmap'],['show_contours','contourmap'],['show_boundaries','boundarymap']])if(typeof settings[name]==='boolean')$(id).checked=settings[name];
+ if(wasReverse!==$('reverse').checked){pause();frame=$('reverse').checked?D.times.length-1:0;}
+ resize();
+});
+new ResizeObserver(resize).observe($('views'));resize();requestAnimationFrame(tick);
+if(window.parent&&window.parent!==window)new ResizeObserver(()=>window.parent.postMessage({type:'particle:height',height:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*')).observe(document.querySelector('main'));
+</script></body></html>
