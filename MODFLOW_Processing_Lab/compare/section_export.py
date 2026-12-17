@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 from . import __version__
+from .cloud_cache import session_cache
 from .plots import RENDER_LOCK, figure_bytes
 
 
@@ -37,7 +38,7 @@ def render_bytes(sheet,fmt,dpi):
             plt.close(fig)
 
 
-@st.cache_data(scope='session',show_spinner=False,max_entries=8,max_size='12MB',ttl=600)
+@session_cache(show_spinner=False,max_entries=8,max_size='12MB',ttl=600)
 def _preview(version,model_identity,digest,_sheet):
     # Only compressed, session-local PNGs are cached. Never retain a Matplotlib
     # figure, live model, full 3-D arrays or an obsolete download callback here.

@@ -4,3 +4,11 @@ matplotlib>=3.8,<4
 numpy>=1.26,<3
 scipy
 pandas
+
+# Additional packages for the Processing Lab root launcher
+pyshp==2.3.1
+shapely==2.1.2
+pyproj==3.7.2
+imageio-ffmpeg==0.8.2
+pypdfium2==5.15.2
+PyYAML>=6.0.2,<7
