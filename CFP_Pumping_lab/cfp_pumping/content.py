@@ -26,6 +26,7 @@ LANGUAGES = {
     "zh": "🇨🇳 简体中文",
     "pt": "🇵🇹 Português",
     "bn": "🇧🇩 বাংলা (Bengali)",
+    "fa": "🇮🇷 فارسی",
 }
 FONT_FILES = {
     "hi": "NotoSansDevanagari-Regular.ttf",
@@ -80,6 +81,10 @@ class Catalog:
     def hint(self, name):
         return self.entries["help_" + name]
 
+    def ltr(self, value):
+        """Isolate a scientific expression in Persian prose (never in model data)."""
+        return f"\u2066{value}\u2069" if self.lang == "fa" else value
+
     def label(self, s):
         """Use the original plot strings as lookup keys, separating units, IDs and data."""
         if s.startswith("$"):
@@ -118,6 +123,9 @@ class Catalog:
         if m := re.fullmatch(r"Node (\d+) and host cell", s):
             return self("Node") + " " + m[1] + " + " + self("Host cell")
         if m := re.fullmatch(r"([\d,]+) m conduit", s):
+            if self.lang == "fa":
+                # Keep the length and SI unit together in mixed-direction figures.
+                return m[1] + " m / " + self("Conduit")
             return self("Conduit") + " / " + m[1] + " m"
         if s.startswith("Perpendicular section at x = "):
             return self("Perpendicular section") + " / $x$ = " + s.split(" = ")[1]
@@ -227,7 +235,7 @@ def _svg_engine():
 def uses_english_figures(lang):
     """Report a last resort for nonstandard builds lacking both text shapers."""
     return (
-        lang in ("ar", "hi", "bn")
+        lang in ("ar", "fa", "hi", "bn")
         and _svg_engine() is None
         and not features.check_feature("raqm")
     )

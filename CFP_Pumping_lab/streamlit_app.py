@@ -89,8 +89,25 @@ def header():
         (ASSETS / "fonts" / "TwemojiCountryFlags.woff2").read_bytes()
     ).decode("ascii")
     css = css.replace("__FLAG_FONT__", flags)
-    if lang == "ar":
+    if lang in ("ar", "fa"):
         css += ".stMain [data-testid=stMarkdownContainer],.stMain [data-testid=stWidgetLabel]{direction:rtl;text-align:right;} .stMain .katex,.stMain [data-testid=stDataFrame]{direction:ltr;}"
+    if lang == "fa":
+        # Keep Persian prose RTL without reversing formulas, controls or native records.
+        css += """
+        .stMain [data-testid=stCaptionContainer],
+        .stMain .st-key-run_label_panel input {direction:rtl;text-align:right;}
+        .stMain .katex, .stMain :is(pre,code,textarea,input[type=number]),
+        .stMain [data-testid=stSlider] [data-testid=stMarkdownContainer],
+        .stMain [data-testid=stCaptionContainer] p:has(.katex),
+        .stMain .st-key-language [data-testid=stWidgetLabel],
+        .stMain .st-key-solver_options_panel [data-testid=stNumberInput] p {
+            direction:ltr;unicode-bidi:isolate;
+        }
+        .stMain [data-testid=stSlider] [data-testid=stWidgetLabel] p {direction:rtl;}
+        .stMain [data-testid=stExpander] summary {direction:rtl;}
+        .stMain [data-testid=stWidgetLabel] {column-gap:.25rem;}
+        [data-testid=stTooltipContent] p {unicode-bidi:plaintext;text-align:start;}
+        """
     st.markdown("<style>" + css + "</style>", unsafe_allow_html=True)
     st.title(t("title"))
     if uses_english_figures(lang):
@@ -159,8 +176,11 @@ def setup():
     try:
         exe = executable()
         if valid:
+            volume = t.ltr(
+                f"**{cfg.q_m3s:.9g} m³/s** × **{g.duration(cfg.pump_min * 60)}** = **{cfg.volume:.5g} m³**"
+            )
             st.markdown(
-                f"**{cfg.q_m3s:.9g} m³/s** × **{g.duration(cfg.pump_min * 60)}** = **{cfg.volume:.5g} m³**　 /　 {t('Recovery')} **{g.duration(cfg.recovery_min * 60)}**"
+                f"{volume}　 /　 {t('Recovery')} **{t.ltr(g.duration(cfg.recovery_min * 60))}**"
             )
             st.caption(
                 f"{exe.name}　 /　 {t('Pump')} P → {t('Node')} {cfg.well}　 /　 {len(cfg.cols) - 1} {t('Tubes')}　 /　 {t('Time steps')} {sum(p.steps for p in ps) - 1}"
@@ -311,15 +331,14 @@ def reference_frame(r, i, previous):
         st.info(t("time_out"))
         return None
     if r.t[i] != ref.t[idx]:
-        st.caption(t("time_match") + " / " + g.duration(ref.t[idx]))
+        st.caption(t("time_match") + " / " + t.ltr(g.duration(ref.t[idx])))
     return ref, obs, idx
 
 
 def output_time(r, i):
     name = "start_time" if not i else "Pumping" if i <= r.stop else "Recovery"
-    return (
-        f"{t(name)} / $t$ = {g.duration(r.t[i])} / {t('Time steps')} {i}/{len(r.t) - 1}"
-    )
+    time = t.ltr(f"$t$ = {g.duration(r.t[i])}")
+    return f"{t(name)} / {time} / {t('Time steps')} {i}/{len(r.t) - 1}"
 
 
 def derivative_settings():
@@ -778,8 +797,10 @@ def flow_panel(r, previous):
     chart(fp.hydraulic(r, i, j, u, temporal, units, log, previous=ref), "flows")
     st.caption(t("exchange_note"))
     if not temporal:
+        exchange = t.ltr(f"{r.exchange[i, j]:+.5g} m³/s")
+        discharge = t.ltr(f"$Q$ = {r.tubes[i, u]:+.5g} m³/s")
         st.caption(
-            f"{t('Node')} {j + 1} / {t('Exchange')} {r.exchange[i, j]:+.5g} m³/s / {t('Tube')} {u + 1} / $Q$ = {r.tubes[i, u]:+.5g} m³/s"
+            f"{t('Node')} {j + 1} / {t('Exchange')} {exchange} / {t('Tube')} {u + 1} / {discharge}"
         )
     st.caption(t("shading" if temporal else "pump_line"))
     with panel(t, "re", "flow_state"):
@@ -853,7 +874,8 @@ def budget_panel(r, previous):
     if r.case.left_indirect or r.case.right_indirect:
         st.caption(t("wall_note"))
         st.markdown(
-            f"{t('Left')} **{full.LeftWall:.6g} m³**　 /　 {t('Right')} **{full.RightWall:.6g} m³**"
+            t('Left') + " **" + t.ltr(f"{full.LeftWall:.6g} m³") + "**　 /　 "
+            + t('Right') + " **" + t.ltr(f"{full.RightWall:.6g} m³") + "**"
         )
     a = r.audit()
     if a["max_cumulative_error_pct"] is not None:
@@ -861,8 +883,10 @@ def budget_panel(r, previous):
             t("Maximum cumulative imbalance")
             + f" / **{a['max_cumulative_error_pct']:.4g}%**"
         )
+    combined = t.ltr(f"{a['peak_residual_m3s']:.3g} m³/s")
+    conduit = t.ltr(f"{a['peak_pipe_residual_m3s']:.3g} m³/s")
     st.caption(
-        f"{t('Peak rate residual')} / {t('Combined residual')} {a['peak_residual_m3s']:.3g} m³/s / {t('Conduit')} {a['peak_pipe_residual_m3s']:.3g} m³/s"
+        f"{t('Peak rate residual')} / {t('Combined residual')} {combined} / {t('Conduit')} {conduit}"
     )
     if r.case.cads:
         audit = r.cads_audit()

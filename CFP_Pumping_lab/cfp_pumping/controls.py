@@ -327,12 +327,13 @@ SYMBOLS = {
 }
 
 
-def model_label(t, k, *, plain=False):
+def model_label(t, k, *, plain=False, suffix=""):
     base = t(LABELS[k])
     unit = UNITS.get(k, "")
     if plain or k not in SYMBOLS:
-        return base + unit
-    return base + " $" + SYMBOLS[k] + "$ [" + unit.split("[", 1)[1]
+        return base + unit + suffix
+    symbol = "$" + SYMBOLS[k] + "$ [" + unit.split("[", 1)[1]
+    return base + " " + t.ltr(symbol + suffix)
 
 
 def hint(t, k):
@@ -459,17 +460,12 @@ def extent_label(extent):
 
 
 def grid_summary(t, g):
+    nx, ny = len(g.dx), len(g.dy)
+    dx = "20" if g.dx[0] == DX else "10–20"
     return (
-        t("Grid")
-        + f": {len(g.dx)} × {len(g.dy)} × 1  \n"
-        + t("Specified head")
-        + r": $x$ = ±"
-        + str(g.xc[-1])
-        + " m  \n"
-        + r"$\Delta x$ = "
-        + ("20" if g.dx[0] == DX else "10–20")
-        + r" m / $\Delta y$ = 5–"
-        + f"{max(g.dy):g} m"
+        t("Grid") + ": " + t.ltr(f"{nx} × {ny} × 1") + "  \n"
+        + t("Specified head") + ": " + t.ltr(f"$x$ = ±{g.xc[-1]} m") + "  \n"
+        + t.ltr(rf"$\Delta x$ = {dx} m / $\Delta y$ = 5–{max(g.dy):g} m")
     )
 
 
@@ -523,7 +519,8 @@ def pipe_controls(t, v):
                 options=list(EXTENTS),
                 format_func=extent_label,
             )
-            st.markdown(r"$L_x$ × $L_y$ = **" + extent_label(v["extent"]) + "**")
+            dimensions = r"$L_x$ × $L_y$ = **" + extent_label(v["extent"]) + "**"
+            st.markdown(t.ltr(dimensions))
             st.markdown(grid_summary(t, g))
             st.caption(t("fixed_grid"))
             st.caption(t("legacy_grid"))
@@ -532,7 +529,8 @@ def pipe_controls(t, v):
             for side in ("left", "right"):
                 st.markdown("###### " + t(side.title() + " boundary"))
                 if toggle(t, "connect_" + side):
-                    st.markdown(model_label(t, side + "_m") + f" = **{g.xc[-1]} m**")
+                    length = f" = **{g.xc[-1]} m**"
+                    st.markdown(model_label(t, side + "_m", suffix=length))
                     mode = bind(
                         "radio",
                         t("Conduit connection") + " / " + t(side.title()),
@@ -648,7 +646,7 @@ def inputs(t):
                 if toggle(t, "auto"):
                     rec = configuration(v)[0].recovery_min
                     st.markdown(
-                        "**" + t("Recovery") + " / " + g.duration(rec * 60) + "**"
+                        "**" + t("Recovery") + " / " + t.ltr(g.duration(rec * 60)) + "**"
                     )
                     st.caption(t.hint("auto"))
                 else:
