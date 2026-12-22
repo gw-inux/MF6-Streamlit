@@ -1,0 +1,166 @@
+.stApp {background:#fff;color:#24364B;}
+.stMainBlockContainer,.block-container {width:100%;max-width:var(--lab-max-width,1100px);margin-inline:auto;padding-top:4.5rem;padding-inline:1rem;}
+header[data-testid="stHeader"] {background:#fff;}
+h1,h2,h3 {color:#24364B;}
+div[data-testid="stCaptionContainer"] p {color:#536A81;}
+.st-key-language_header {width:100%;max-width:760px;margin:.2rem auto .5rem;}
+.st-key-language_header [data-testid="stWidgetLabel"] {justify-content:center;}
+div[data-testid="stExpander"] {border:1px solid var(--panel-border,#BCD0E3);border-radius:8px;background:#fff;}
+div[data-testid="stExpander"] summary {background:var(--panel-header,#EEF6FC)!important;border-radius:7px;font-weight:600;}
+div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {background:#fff;}
+.st-key-spatial_panel,.st-key-time_panel {--panel-header:#FFF4E8;--panel-border:#E8BD86;}
+.st-key-complexity_panel,.st-key-observation_panel,.st-key-particle_settings_panel {--panel-header:#F0F7F8;--panel-border:#9CC8CF;}
+.st-key-output_panel,.st-key-diagnostics_panel,.st-key-derivative_panel,.st-key-result_settings_panel {--panel-header:#F1EEF8;--panel-border:#BDB0D8;}
+.st-key-model_preview_frame {background:#FCFCFC;border:5px solid;border-color:#F2F5F7 #A9B7C4 #A9B7C4 #F2F5F7;border-radius:8px;padding:.4rem;box-shadow:4px 5px 9px rgba(35,55,75,.14);}
+.st-key-main_run button[kind="primary"] {background:#BD4045;border-color:#BD4045;color:white;}
+.st-key-main_run button[kind="primary"]:hover {background:#A83439;border-color:#A83439;}
+.st-key-input_section_buttons,.st-key-result_section_buttons {border:2px solid #C2CCD7;border-radius:15px;padding:.55rem;background:#FBFCFD;}
+.st-key-input_section_flow,.st-key-result_section_observations {--nav-accent:#285B86;--nav-fill:#EAF2FA;}
+.st-key-result_section_export {--nav-accent:#596B80;--nav-fill:#EDF1F6;}
+.st-key-input_section_buttons button,.st-key-result_section_buttons button {min-height:3.6rem;width:100%;border:3px solid var(--nav-accent)!important;border-bottom-width:5px!important;border-radius:11px!important;background:white!important;color:var(--nav-accent)!important;}
+.st-key-input_section_buttons button p,.st-key-result_section_buttons button p {font-size:1.04rem!important;font-weight:750!important;line-height:1.25;}
+.st-key-input_section_buttons button[kind="primary"],.st-key-result_section_buttons button[kind="primary"] {background:var(--nav-fill)!important;box-shadow:inset 0 0 0 1px var(--nav-accent);}
+.st-key-input_section_buttons button:hover,.st-key-result_section_buttons button:hover {background:var(--nav-fill)!important;}
+.st-key-input_section_buttons button[kind="primary"],.st-key-input_section_buttons button[kind="primary"]:hover {background:var(--nav-accent)!important;color:#fff!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16);}
+.st-key-input_section_buttons button[kind="primary"] p {color:#fff!important;}
+.st-key-run_label_panel {background:var(--label-background,#FFF7DB);border:2px solid var(--label-border,#D1A12C);border-radius:8px;padding:.45rem .65rem;}
+.st-key-run_label_panel [data-baseweb="input"],.st-key-run_label_panel [data-baseweb="base-input"] {background:var(--label-background,#FFF7DB)!important;border-color:var(--label-border,#D1A12C)!important;}
+.st-key-run_label_panel input {background:var(--label-background,#FFF7DB)!important;color:#24364B;}
+.st-key-lab_footer {padding:.2rem .5rem .6rem;}
+.st-key-lab_footer [data-testid="stMarkdownContainer"] p,.st-key-lab_footer [data-testid="stCaptionContainer"] p {text-align:center;}
+.stApp .stMainBlockContainer {max-width:var(--lab-max-width,1100px)!important;width:100%!important;padding-top:4.15rem;}
+.st-key-language_header [data-testid="stWidgetLabel"] p {font-weight:600;}
+.st-key-boundary_panel {--panel-header:#EEF7F0;--panel-border:#9CC9AB;}
+.st-key-pipe_panel {--panel-header:#F4EDF9;--panel-border:#C7AEDF;}
+.st-key-matrix_panel,.st-key-engine_panel {--panel-header:#EDF6FD;--panel-border:#97C6E8;}
+.st-key-input_section_pipe,.st-key-result_section_maps {--nav-accent:#895384;--nav-fill:#F7EBF5;}
+.st-key-input_section_obs,.st-key-result_section_flows {--nav-accent:#37775F;--nav-fill:#EDF6F0;}
+.st-key-result_section_balance {--nav-accent:#596B80;--nav-fill:#EDF1F6;}
+.st-key-result_section_buttons button[kind="primary"] {border-bottom-width:6px!important;}
+.st-key-input_section_buttons button p,.st-key-result_section_buttons button p {word-break:normal;overflow-wrap:anywhere;hyphens:auto;}
+.st-key-input_section_buttons button:focus-visible,.st-key-result_section_buttons button:focus-visible {outline:3px solid #E49A43;outline-offset:2px;}
+[data-testid="stMetricValue"] {font-size:clamp(1.05rem,2.1vw,1.55rem);font-weight:600;}
+.st-key-main_run button p {font-weight:700;font-size:1.04rem;}
+.st-key-run_label_panel [data-testid="stWidgetLabel"] p {font-weight:600;}
+.st-key-language_header [data-testid="stWidgetLabel"] p {text-align:center;}
+@media (max-width:800px) {
+  .st-key-result_section_buttons button p {font-size:.87rem!important;}
+  .st-key-input_section_buttons button p {font-size:.94rem!important;}
+  .stApp .stMainBlockContainer {padding-inline:.75rem!important;}
+}
+@media (max-width:640px) {
+  .st-key-result_section_buttons button,.st-key-input_section_buttons button {min-height:2.55rem;}
+  [data-testid="stHeading"] h1 {font-size:1.8rem;}
+}
+/* Keep guidance and small clock fields legible at the narrow presets. */
+.stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stCaptionContainer"] p,
+.stApp [data-testid="stCaptionContainer"] span,.stApp [data-testid="stCaptionContainer"] div,
+.stApp [data-testid="stCaptionContainer"] * {color:#465F75!important;}
+.st-key-time_panel [data-testid="stNumberInput"] input {padding-inline:.4rem;}
+.st-key-time_panel [data-testid="stNumberInput"] button {width:1.55rem!important;min-width:1.55rem!important;}
+.stApp .st-key-language_header {margin-bottom:0;}
+
+@font-face {
+    font-family: LabFlags;
+    src: url("data:font/woff2;base64,__FLAG_FONT__") format("woff2");
+    unicode-range: U+1F1E6-1F1FF;
+}
+.st-key-language [data-baseweb="select"] div[value],
+[role="option"] div {font-family:LabFlags,"Source Sans","Source Sans Pro",sans-serif!important;}
+.stations {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem 2rem;align-items:center;}
+.stations b {font-weight:750;margin-right:.25rem;font-size:1.04rem;}
+.st-key-engine_panel [data-testid="stImage"] {margin: .5rem auto;}
+
+.stApp .stMain h1 {text-align:center!important; color:#155f76!important; line-height:1.16; text-wrap:balance;}
+.stMain [data-testid="stHeading"]:has(h1) {text-align:center;}
+.stMain [class*="st-key-downloads_"] {justify-content:center; flex-wrap:wrap;}
+.stMain [class*="st-key-downloads_"] button {color:#18536e; border-color:#aecbd9; min-height:2.05rem;}
+.stMain [class*="st-key-downloads_"] button p {font-size:.92rem;font-weight:600;}
+.st-key-lab_footer [data-testid="stMarkdownContainer"] p {text-align:center;font-size:.95rem;}
+@media (max-width:640px) {
+    .stMain [class*="st-key-downloads_"] {gap:.4rem;}
+    .stMain [class*="st-key-downloads_"] .stElementContainer {width:auto!important;}
+    .stMain [class*="st-key-downloads_"] button {padding:.2rem .45rem;}
+}
+/* Current Streamlit versions mark captions with the stCaption class. */
+.stApp .stCaption p, .stApp [data-testid="stCaption"] p,
+.stApp [data-testid="stMarkdownContainer"] [data-testid="stCaption"] {
+    color:#465f75!important;
+}
+.st-key-failure_panel [data-testid="stCaptionContainer"] p,.st-key-native_panel [data-testid="stCaptionContainer"] p {color:#465F76;}
+.st-key-reach_panel {--panel-header:#FFF4E4;--panel-border:#DCA965;}
+.st-key-solver_options_panel {--panel-header:#EDF1F6;--panel-border:#A5B6C7;}
+.st-key-setup_tools label p,.st-key-setup_tools button p {overflow-wrap:anywhere;hyphens:auto;}
+.st-key-solver_options_panel [data-testid="stNumberInput"] input {padding-inline:.4rem;}
+.st-key-solver_options_panel [data-testid="stNumberInput"] button {width:1.55rem!important;min-width:1.55rem!important;}
+.st-key-setup_tools {container-type:inline-size;}
+@container (min-width:600px) and (max-width:980px) {
+    .st-key-setup_tools [data-testid="stCheckbox"] label {flex-direction:column;align-items:center;text-align:center;gap:.22rem;}
+    .st-key-setup_tools [data-testid="stCheckbox"] label > div:last-child {padding-inline:0;}
+    .st-key-setup_tools [data-testid="stCheckbox"] label p {font-size:.875rem;line-height:1.35;min-height:2.7em;}
+}
+.st-key-re_panel {--panel-header:#FFF4E8;--panel-border:#E8BD86;}
+.st-key-management_panel {--panel-header:#EEF5F4;--panel-border:#A6C7BB;}
+.st-key-references_panel {--panel-header:#F2F5F8;--panel-border:#CFD8E0;}
+.st-key-lab_footer .stCaption p {text-align:center; color:#637484!important;}
+.st-key-receiver_P label p {color:#bf3139!important;}
+.st-key-receiver_C label p {color:#1966ac!important;}
+.st-key-receiver_M label p {color:#15834e!important;}
+.st-key-receiver_picker label p {font-weight:650;}
+.st-key-receiver_picker {flex-wrap:wrap;row-gap:.35rem;}
+/* One compact row per run, with the run name pinned on narrow screens. */
+.run-summary {border:1px solid #bdcdd9;border-radius:10px;background:#fff;overflow:auto;line-height:1.28;}
+.stApp .run-summary table {border:0;width:100%;margin:0!important;table-layout:auto;font-size:.87rem;color:#233f55;font-variant-numeric:tabular-nums;}
+.stApp .run-summary table th,.stApp .run-summary table td {padding:.32rem .4rem;vertical-align:middle;border:0;text-align:center;line-height:1.27;overflow-wrap:normal;word-break:normal;hyphens:auto;}
+.stApp .run-summary table thead th {font-size:.84rem;font-weight:650;background:#edf4f9;color:#21496a;}
+.stApp .run-summary table .stations-head {padding-bottom:.18rem;border-bottom:1px solid #d6e3ec;}
+.stApp .run-summary table thead tr + tr th {font-size:.79rem;min-width:5rem;line-height:1.14;}
+.stApp .run-summary th b {font-weight:750;white-space:nowrap;}
+.stApp .run-summary table :is(thead tr:first-child,tbody tr) th:first-child {position:sticky;inset-inline-start:0;text-align:start;padding-inline-start:.64rem;min-width:7rem;max-width:11.5rem;overflow-wrap:anywhere;box-shadow:1px 0 #dce5eb;}
+.stApp .run-summary table tbody tr {border-top:1px solid #dfe7ed;}
+.stApp .run-summary table tbody th {font-weight:600;}
+.stApp .run-summary table tbody tr > * {background:#fff;}
+.stApp .run-summary table tbody .current_run > * {background:#f0f7fd;}
+.stApp .run-summary table tbody .previous_run > * {background:#f5f7f9;}
+.stApp .run-summary table .current_run th {border-inline-start:3px solid #285b86;}
+.stApp .run-summary table .previous_run th {border-inline-start:3px dashed #687e90;}
+.stApp .run-summary small {display:block;font-size:.78rem;color:#456076;font-weight:450;}
+.stApp .run-summary tbody td[dir="ltr"] {white-space:nowrap;}
+.stApp .run-summary td[class^="status-"] {min-width:6.25rem;}
+.stApp .run-summary td[class^="status-"] span {white-space:nowrap;}
+.stApp .run-summary td[class^="status-"] small {color:inherit;}
+.stApp .run-summary .status-pass {color:#166747;}
+.stApp .run-summary .status-check {color:#864900;}
+.stApp .run-summary .status-fail {color:#a62339;}
+.stApp .run-summary strong {font-weight:660;}
+@media (max-width:900px) {
+    .stApp .run-summary table th,.stApp .run-summary table td {padding:.3rem;font-size:.82rem;}
+    .stApp .run-summary table thead th {font-size:.8rem;}
+}
+
+/* Separate the three parameter columns while preserving room for units at narrow widths. */
+.st-key-pipe_panel,.st-key-matrix_panel {container-type:inline-size;}
+:is(.st-key-pipe_panel,.st-key-matrix_panel) [data-testid="stHorizontalBlock"] {
+    column-gap:clamp(1.5rem,6cqi - 1rem,3rem);
+    row-gap:1rem;
+}
+.st-key-reach_panel h6 {padding:.1rem 0 .25rem;margin-bottom:.3rem;color:#754a18;border-bottom:1px solid #efd6b5;}
+
+.st-key-main_run button[kind="secondary"] {
+    border:2px solid #bd4045;
+    color:#a02f35;
+    background:rgba(189,64,69,.055);
+}
+.st-key-main_run button[kind="secondary"]:hover {background:rgba(189,64,69,.12);}
+.st-key-main_run button[kind="secondary"]:focus-visible {outline:3px solid #e8a24d;}
+.st-key-run_feedback [data-testid="stAlertContainer"] {padding:.52rem .9rem;}
+.st-key-run_feedback [data-testid="stAlertContainer"] p {font-size:.96rem;font-weight:600;}
+.st-key-result_section_solver {--nav-accent:#865420;--nav-fill:#fff3e3;}
+.st-key-iterations_panel {--panel-header:#fff6ea;--panel-border:#dfc098;}
+.iteration-stats {overflow:auto;border-radius:8px;border:1px solid #d6e0e8;}
+.stApp .iteration-stats table {margin:0!important;width:100%;border:0;font-size:.9rem;font-variant-numeric:tabular-nums;}
+.stApp .iteration-stats :is(th,td) {text-align:center;line-height:1.3;border:0;padding:.37rem .58rem;color:#203e56;}
+.stApp .iteration-stats tr :nth-child(2) {text-align:start;}
+.stApp .iteration-stats thead th {background:#eaf1f6;}
+.stApp .iteration-stats tbody tr+tr {border-top:1px solid #e6ecf1;}
+.stApp .iteration-stats tbody tr:nth-child(even) {background:#fafbfc;}
